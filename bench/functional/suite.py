@@ -3,23 +3,26 @@
 Each case states the CORRECT (expected) behaviour; FAIL = current code deviates.
 Run against a LOCAL stack only:  python3 -I suite.py [base_url]
 """
-import base64, collections, hashlib, hmac, json, random, string, sys, threading, time
+import base64, collections, hashlib, hmac, json, os, random, string, sys, threading, time
 import urllib.error, urllib.request
 from datetime import datetime, timedelta, timezone
 
 B = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8888"
+# Fixture users are created directly on the app (SETUP_URL) so the gateway rate limit on /api/auth
+# does not break the test setup; every checked request still goes to B.
+SETUP = os.environ.get("SETUP_URL", B)
 DEFAULT_SECRET = b"kronyka-default-super-secret-hmac-sha256-key-32-chars-minimum!"
 RESULTS = []
 
 
 # ---------------------------------------------------------------- helpers
-def req(method, path, body=None, token=None, headers=None, raw=None):
+def req(method, path, body=None, token=None, headers=None, raw=None, base=None):
     h = {"Content-Type": "application/json"}
     if token:
         h["Authorization"] = f"Bearer {token}"
     h.update(headers or {})
     data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
-    r = urllib.request.Request(B + path, data=data, method=method, headers=h)
+    r = urllib.request.Request((base or B) + path, data=data, method=method, headers=h)
     t0 = time.perf_counter()
     try:
         with urllib.request.urlopen(r, timeout=60) as resp:
@@ -79,9 +82,9 @@ def sign(header, payload, secret=DEFAULT_SECRET):
 
 def user(prefix="u"):
     name = prefix + rnd()
-    req("POST", "/api/auth/register", {"username": name, "password": "Passw0rd!", "full_name": name})
-    tok = res(req("POST", "/api/auth/login", {"username": name, "password": "Passw0rd!"})[1])["access_token"]
-    me = res(req("GET", "/api/auth/me", token=tok)[1])
+    req("POST", "/api/auth/register", {"username": name, "password": "Passw0rd!", "full_name": name}, base=SETUP)
+    tok = res(req("POST", "/api/auth/login", {"username": name, "password": "Passw0rd!"}, base=SETUP)[1])["access_token"]
+    me = res(req("GET", "/api/auth/me", token=tok, base=SETUP)[1])
     return {"name": name, "tok": tok, "id": me["user_id"]}
 
 
