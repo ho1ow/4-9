@@ -18,6 +18,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.data.redis.connection.MessageListener
 import org.springframework.data.redis.connection.RedisConnectionFactory
+import org.springframework.data.redis.connection.RedisStreamCommands
 import org.springframework.data.redis.connection.stream.Consumer
 import org.springframework.data.redis.connection.stream.MapRecord
 import org.springframework.data.redis.connection.stream.ReadOffset
@@ -99,7 +100,9 @@ class RedisDutchPurchaseQueue(
                             "buyer" to request.buyerId.toString(),
                             "max" to (request.maxPrice?.toString() ?: ""),
                         )
-                    ).withStreamKey(STREAM)
+                    ).withStreamKey(STREAM),
+                    // Bounded stream: Redis runs with noeviction, so trim old (processed) records.
+                    RedisStreamCommands.XAddOptions.maxlen(MAX_STREAM_LENGTH).approximateTrimming(true),
                 )
                 true
             }
@@ -162,6 +165,7 @@ class RedisDutchPurchaseQueue(
         const val STREAM = "kronyka:dutch:queue"
         const val GROUP = "dutch-buyers"
         const val REPLIES = "kronyka:dutch:replies"
+        const val MAX_STREAM_LENGTH = 100_000L
     }
 }
 

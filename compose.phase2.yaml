@@ -30,8 +30,10 @@ x-app-env: &app-env
   KRONYKA_FEATURE_OUTBOX: ${KRONYKA_FEATURE_OUTBOX:-true}
   KRONYKA_FEATURE_SETTLE_SKIP_LOCKED: ${KRONYKA_FEATURE_SETTLE_SKIP_LOCKED:-true}
   KRONYKA_FEATURE_BULKHEAD: ${KRONYKA_FEATURE_BULKHEAD:-true}
-  KRONYKA_FEATURE_DUTCH_GATE: ${KRONYKA_FEATURE_DUTCH_GATE:-true}
-  KRONYKA_FEATURE_DUTCH_QUEUE: ${KRONYKA_FEATURE_DUTCH_QUEUE:-false}   # C5 option 2 (overrides the gate)
+  # Measured on the VM (flash, 500 buyers): queue p95 459-590 ms and exactly 1 UPDATE per sale;
+  # gate 634-835 ms and its Redis calls time out under a CPU-saturated burst (circuit opens -> DB).
+  KRONYKA_FEATURE_DUTCH_GATE: ${KRONYKA_FEATURE_DUTCH_GATE:-false}
+  KRONYKA_FEATURE_DUTCH_QUEUE: ${KRONYKA_FEATURE_DUTCH_QUEUE:-true}   # C5 option 2 (overrides the gate)
   KRONYKA_FEATURE_CIRCUIT_BREAKER: ${KRONYKA_FEATURE_CIRCUIT_BREAKER:-true}
   KRONYKA_FEATURE_READ_REPLICA: ${KRONYKA_FEATURE_READ_REPLICA:-true}
 
@@ -80,7 +82,11 @@ services:
     restart: unless-stopped   # 3.2
     image: redis:8-alpine
     container_name: kronyka-redis
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    # AOF (fsync every second): the Dutch purchase queue must survive a Redis restart.
+    # noeviction: queued purchases must never be evicted; cache keys carry TTLs instead.
+    command: ["redis-server", "--save", "", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "384mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -268,6 +274,7 @@ services:
 volumes:
   pgdata-replica:
   pgbackups:
+  redisdata:
 
 networks:
   default:
