@@ -47,6 +47,11 @@ object AuctionTable : Table() {
             type,
             status
         )
+        // A4: list ordering (ORDER BY created_at DESC, id DESC) and keyset seek, without a sort.
+        index("idx_auction_created", false, createdAt, id)
+        index("idx_auction_type_created", false, type, createdAt, id)
+        // A8: settlement scan (type, status, reveal_end_time).
+        index("idx_auction_settle", false, type, status, revealEndTime)
     }
 
     override val primaryKey = PrimaryKey(id)

@@ -7,7 +7,10 @@ import example.kronyka.domain.model.DutchAuction
 import example.kronyka.domain.model.VickreyAuction
 import example.kronyka.domain.model.VickreyBid
 import io.swagger.v3.oas.annotations.media.Schema
+import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Size
+import kotlinx.serialization.Transient
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
@@ -94,22 +97,30 @@ fun VickreyBid.toRevealResponse() = RevealBidResponse(
 @Schema(description = "Paginated list of auctions")
 @Serializable
 data class AuctionPageResponse(
-    @field:Schema(description = "Total number of auctions matching query filters", example = "42")
-    val total: Long,
+    @field:Schema(description = "Total number of auctions matching query filters (omitted for cursor pages)", example = "42")
+    val total: Long?,
 
     @field:Schema(description = "List of auction details on the current page")
-    val items: List<AuctionDetailResponse>
+    val items: List<AuctionDetailResponse>,
+
+    @field:Schema(description = "Cursor for the next page (keyset pagination), absent on the last page")
+    @SerialName("next_cursor")
+    val nextCursor: String? = null
 )
 
 @Schema(description = "Request payload for creating a sealed-bid Vickrey auction")
 @Serializable
 data class CreateVickreyAuctionRequest(
     @field:Schema(description = "Title or name of the item being auctioned", example = "Rare Digital Collectible #001")
-    @field:NotBlank val title: String? = null,
+    @field:NotBlank
+    @field:Size(max = 255)
+    @field:Pattern(regexp = NO_MARKUP, message = "must not contain < or >")
+    val title: String? = null,
 
     @field:Schema(description = "Minimum acceptable price in VNĐ", example = "500000", minimum = "0")
     @field:NotNull
     @field:PositiveOrZero
+    @field:Max(value = MAX_MONEY, message = "must be at most $MAX_MONEY")
     @SerialName("reserve_price") val reservePrice: Long? = null,
 
     @field:Schema(description = "Auction start timestamp (ISO-8601)", example = "2026-10-01T08:00:00Z")
@@ -191,6 +202,7 @@ data class CommitBidRequest(
     )
     @field:NotNull
     @field:Positive
+    @field:Max(value = MAX_MONEY, message = "must be at most $MAX_MONEY")
     @SerialName("lockup_deposit") val lockupDeposit: Long? = null
 )
 
@@ -222,10 +234,12 @@ data class RevealBidRequest(
     @field:Schema(description = "Actual bid amount in VNĐ committed in Phase 1", example = "3200000", minimum = "1")
     @field:NotNull
     @field:Positive
+    @field:Max(value = MAX_MONEY, message = "must be at most $MAX_MONEY")
     @SerialName("actual_bid") val actualBid: Long? = null,
 
     @field:Schema(description = "Secret salt used in the SHA-256 hash generation", example = "alice_secret_salt_xyz999")
     @field:NotBlank
+    @field:Size(min = 16, max = 128, message = "must be between 16 and 128 characters")
     @SerialName("secret_salt") val secretSalt: String? = null
 )
 
@@ -280,8 +294,9 @@ data class AuctionDetailResponse(
     @field:Schema(description = "Settled sale price in VNĐ (second-highest price), null if unsold", example = "3000000")
     @SerialName("final_price") val finalPrice: Long?,
 
-    @field:Schema(description = "Concurrency version number for optimistic locking", example = "1")
-    val version: Long,
+    /** V14: internal optimistic-lock counter, not serialized. */
+    @Transient
+    val version: Long = 0,
 
     @field:Schema(description = "Record creation timestamp", example = "2026-10-01T07:55:00Z")
     @SerialName("created_at") val createdAt: Instant,
@@ -295,8 +310,9 @@ data class AuctionDetailResponse(
     @field:Schema(description = "Reveal window deadline timestamp", example = "2026-10-01T09:30:00Z")
     @SerialName("reveal_end_time") val revealEndTime: Instant? = null,
 
-    @field:Schema(description = "Second highest bidder UUID (price setter) if settled", example = "0192e2b3-7a20-72c0-8a43-02f5e3ef5499")
-    @SerialName("second_bidder_id") val secondBidderId: Uuid? = null,
+    /** V14: identity of the price setter is not public, not serialized. */
+    @Transient
+    val secondBidderId: Uuid? = null,
 
     @field:Schema(description = "Count of total blind commitments submitted (only visible during COMMIT/REVEAL)", example = "14")
     @SerialName("total_commitments") val totalCommitments: Long? = null,
@@ -319,29 +335,35 @@ data class AuctionDetailResponse(
 data class CreateDutchAuctionRequest(
     @field:Schema(description = "Dutch auction title", example = "Vintage Mechanical Keyboard")
     @field:NotBlank
+    @field:Size(max = 255)
+    @field:Pattern(regexp = NO_MARKUP, message = "must not contain < or >")
     val title: String? = null,
 
     @field:Schema(description = "Starting price in VNĐ", example = "10000000", minimum = "1")
     @field:NotNull
     @field:Positive
+    @field:Max(value = MAX_MONEY, message = "must be at most $MAX_MONEY")
     @SerialName("start_price")
     val startPrice: Long? = null,
 
-    @field:Schema(description = "Floor minimum reserve price in VNĐ", example = "5000000", minimum = "0")
+    @field:Schema(description = "Floor minimum reserve price in VNĐ (at least 1)", example = "5000000", minimum = "1")
     @field:NotNull
-    @field:PositiveOrZero
+    @field:Positive // V27: an item can never be sold for 0
+    @field:Max(value = MAX_MONEY, message = "must be at most $MAX_MONEY")
     @SerialName("floor_price")
     val floorPrice: Long? = null,
 
     @field:Schema(description = "Amount deducted per step interval in VNĐ", example = "500000", minimum = "1")
     @field:NotNull
     @field:Positive
+    @field:Max(value = MAX_MONEY, message = "must be at most $MAX_MONEY")
     @SerialName("step_decrement")
     val stepDecrement: Long? = null,
 
     @field:Schema(description = "Interval in seconds between price reductions", example = "60", minimum = "1")
     @field:NotNull
     @field:Positive
+    @field:Max(value = 2_592_000, message = "must be at most 30 days")
     @SerialName("step_interval_seconds")
     val stepIntervalSeconds: Long? = null,
 
@@ -393,3 +415,9 @@ fun DutchAuction.toDutchBuyResponse() = DutchBuyResponse(
     finalPrice = requireNotNull(finalPrice),
     status = status.name
 )
+
+/** V24: upper bound for money fields (VND). */
+const val MAX_MONEY = 1_000_000_000_000L
+
+/** V22: user-supplied display text must not carry markup. */
+const val NO_MARKUP = "^[^<>]*$"

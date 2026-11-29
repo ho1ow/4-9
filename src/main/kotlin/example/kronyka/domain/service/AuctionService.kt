@@ -1,5 +1,7 @@
 package example.kronyka.domain.service
 
+import example.kronyka.domain.model.AuctionCursor
+
 import example.kronyka.domain.model.DutchAuction
 import example.kronyka.domain.model.Auction
 import example.kronyka.domain.model.AuctionPage
@@ -24,14 +26,29 @@ class AuctionService(
     ): AuctionPage {
         require(page >= 0) { "Page must be zero or greater" }
         require(size in 1..100) { "Size must be between 1 and 100" }
+        // V13: deep OFFSET pages cost O(offset); deep pagination must use the cursor instead.
+        require(page.toLong() * size <= MAX_OFFSET) { "Page too deep, use cursor pagination" }
         return auctionRepository.findAll(type, status, page.toLong() * size, size)
+    }
+
+    /** A4: keyset pagination (no OFFSET, no COUNT). */
+    fun getAuctionsAfter(
+        type: AuctionType? = null,
+        status: AuctionStatus? = null,
+        after: AuctionCursor?,
+        size: Int = 20
+    ): List<Auction> {
+        require(size in 1..100) { "Size must be between 1 and 100" }
+        return auctionRepository.findPageAfter(type, status, after, size)
     }
 
     fun getAuction(auctionId: Uuid): Auction =
         auctionRepository.findById(auctionId) ?: throw AuctionNotFoundException()
 
     fun cancelAuction(auctionId: Uuid, userId: Uuid): Auction {
-        val auction = getAuction(auctionId)
+        // A1 (fixes C2): exclusive row lock so a concurrent commit (FOR SHARE) either finishes
+        // first (we then see its bid) or waits and then sees CANCELLED.
+        val auction = auctionRepository.findByIdForUpdate(auctionId) ?: throw AuctionNotFoundException()
 
         // Only the seller can cancel their auction
         if (auction.sellerId != userId) {
@@ -97,5 +114,9 @@ class AuctionService(
 
         auctionRepository.save(cancelledAuction)
         return cancelledAuction
+    }
+
+    companion object {
+        const val MAX_OFFSET = 10_000L
     }
 }

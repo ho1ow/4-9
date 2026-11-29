@@ -14,7 +14,7 @@ class InvalidAuctionTypeException : AuctionException()
 
 class InvalidDepositException : AuctionException()
 
-class RevealMismatchException : AuctionException()
+class RevealMismatchException(message: String? = null) : AuctionException(message)
 
 class UnauthorizedAuctionActionException : AuctionException()
 
@@ -25,3 +25,6 @@ class InvalidAuctionTimeException : AuctionException()
 class DutchPurchaseConflictException(
     message: String = "Dutch auction has already been purchased or modified"
 ) : AuctionException(message)
+
+/** A9: current price is above the buyer's max_price (price changed since they looked). */
+class DutchPriceChangedException(message: String) : AuctionException(message)

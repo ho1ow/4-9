@@ -19,7 +19,8 @@ class WebConfig {
     @Bean
     fun json(): Json = Json {
         ignoreUnknownKeys = true
-        isLenient = true
+        // B4 (fixes V19): strict JSON only, so a WAF and the app parse the same body.
+        isLenient = false
         encodeDefaults = true
         explicitNulls = false
         namingStrategy = JsonNamingStrategy.SnakeCase

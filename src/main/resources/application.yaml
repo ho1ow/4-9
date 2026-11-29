@@ -12,12 +12,25 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME:kronyka}
     password: ${SPRING_DATASOURCE_PASSWORD:kronyka_secret}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      # A5: pool size is a tuning knob (measure 10 vs 20); fail fast instead of queueing forever.
+      maximum-pool-size: ${KRONYKA_DATASOURCE_POOL_SIZE:10}
+      connection-timeout: ${KRONYKA_DATASOURCE_CONNECTION_TIMEOUT_MS:3000}
   exposed:
     generate-ddl: true
-    show-sql: true
+    # A5: logging every SQL statement cost ~830 log lines/s under load.
+    show-sql: ${KRONYKA_SHOW_SQL:false}
+  data:
+    redis:
+      # Redis is optional (cache, Dutch gate, pub/sub). Short timeouts so an outage degrades fast.
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      timeout: 200ms
+      connect-timeout: 500ms
 
 jwt:
-  secret: ${JWT_SECRET:kronyka-default-super-secret-hmac-sha256-key-32-chars-minimum!}
+  # B2 (V1): no default. Startup fails unless JWT_SECRET (>= 32 bytes) is provided.
+  secret: ${JWT_SECRET:}
   expiration: ${JWT_EXPIRATION:86400}
 
 kronyka:
@@ -26,6 +39,17 @@ kronyka:
       enabled: ${KRONYKA_AUCTION_SETTLEMENT_ENABLED:true}
       fixed-delay-ms: ${KRONYKA_AUCTION_SETTLEMENT_FIXED_DELAY_MS:5000}
       batch-size: ${KRONYKA_AUCTION_SETTLEMENT_BATCH_SIZE:50}
+      # V30: let schema generation finish before the first run.
+      initial-delay-ms: ${KRONYKA_AUCTION_SETTLEMENT_INITIAL_DELAY_MS:5000}
+  cache:
+    detail-ttl-ms: ${KRONYKA_CACHE_DETAIL_TTL_MS:5000}
+    list-ttl-ms: ${KRONYKA_CACHE_LIST_TTL_MS:1000}
+  outbox:
+    relay-delay-ms: ${KRONYKA_OUTBOX_RELAY_DELAY_MS:200}
+  bulkhead:
+    bcrypt:
+      max-concurrent: ${KRONYKA_BULKHEAD_BCRYPT_MAX_CONCURRENT:0}   # 0 = CPU count - 1
+      max-wait-ms: ${KRONYKA_BULKHEAD_BCRYPT_MAX_WAIT_MS:1000}
 
 # Phase 2 feature toggles (see docs/phase2/STRUCTURE.md). false = Phase 1 behaviour.
 kronyka.feature:
@@ -47,17 +71,26 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        # C7: prometheus is scraped inside the compose network only (the gateway hides /actuator).
+        include: health,info,prometheus
   endpoint:
     health:
-      show-details: when-authorized
+      # V25: no component details for anyone (there are no admin roles).
+      show-details: never
       probes:
         enabled: true
   health:
+    redis:
+      enabled: false   # Redis is optional: its outage must not fail the app's health check
     livenessstate:
       enabled: true
     readinessstate:
       enabled: true
+
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
 
 springdoc:
   api-docs:

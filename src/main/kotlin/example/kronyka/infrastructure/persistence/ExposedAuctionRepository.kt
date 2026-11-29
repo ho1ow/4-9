@@ -1,5 +1,13 @@
 package example.kronyka.infrastructure.persistence
 
+import example.kronyka.domain.model.AuctionCursor
+import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
+import org.jetbrains.exposed.v1.core.vendors.PostgreSQLDialect
+import org.jetbrains.exposed.v1.jdbc.Query
+import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
+import org.jetbrains.exposed.v1.jdbc.updateReturning
+import org.jetbrains.exposed.v1.core.plus
+import org.jetbrains.exposed.v1.core.less
 import example.kronyka.domain.model.Auction
 import example.kronyka.domain.model.AuctionPage
 import example.kronyka.domain.model.AuctionStatus
@@ -73,6 +81,32 @@ private fun ResultRow.toDomain(): Auction =
 class ExposedAuctionRepository : AuctionRepository {
     @Transactional(readOnly = true)
     override fun findAll(type: AuctionType?, status: AuctionStatus?, offset: Long, limit: Int): AuctionPage {
+        val query = filteredQuery(type, status)
+        val total = query.count()
+        val items = query
+            .orderBy(AuctionTable.createdAt to SortOrder.DESC, AuctionTable.id to SortOrder.DESC)
+            .limit(limit)
+            .offset(offset)
+            .map { it.toDomain() }
+        return AuctionPage(items, total)
+    }
+
+    @Transactional(readOnly = true)
+    override fun findPageAfter(type: AuctionType?, status: AuctionStatus?, after: AuctionCursor?, limit: Int): List<Auction> {
+        val query = filteredQuery(type, status)
+        after?.let { cursor ->
+            query.andWhere {
+                (AuctionTable.createdAt less cursor.createdAt) or
+                        ((AuctionTable.createdAt eq cursor.createdAt) and (AuctionTable.id less cursor.id))
+            }
+        }
+        return query
+            .orderBy(AuctionTable.createdAt to SortOrder.DESC, AuctionTable.id to SortOrder.DESC)
+            .limit(limit)
+            .map { it.toDomain() }
+    }
+
+    private fun filteredQuery(type: AuctionType?, status: AuctionStatus?): Query {
         val query = AuctionTable.selectAll()
         type?.let { selectedType -> query.andWhere { AuctionTable.type eq selectedType } }
 
@@ -109,14 +143,9 @@ class ExposedAuctionRepository : AuctionRepository {
             }
         }
 
-        val total = query.count()
-        val items = query
-            .orderBy(AuctionTable.createdAt to SortOrder.DESC, AuctionTable.id to SortOrder.DESC)
-            .limit(limit)
-            .offset(offset)
-            .map { it.toDomain() }
-        return AuctionPage(items, total)
+        return query
     }
+
     @Transactional
     override fun findById(id: Uuid): Auction? =
         AuctionTable.selectAll().where {
@@ -215,4 +244,88 @@ class ExposedAuctionRepository : AuctionRepository {
             .orderBy(AuctionTable.revealEndTime, SortOrder.ASC)
             .limit(limit)
             .map { it.toDomain() as VickreyAuction }
+
+    // ---------------------------------------------------------------- Phase 2
+
+    private fun isPostgres(): Boolean = TransactionManager.current().db.dialect is PostgreSQLDialect
+
+    /** A1: exclusive row lock for cancel. */
+    @Transactional
+    override fun findByIdForUpdate(id: Uuid): Auction? =
+        AuctionTable.selectAll().where { AuctionTable.id eq id }
+            .forUpdate(ForUpdateOption.ForUpdate)
+            .singleOrNull()
+            ?.toDomain()
+
+    /** A1: shared row lock for commit (FOR SHARE on PostgreSQL; H2 has no FOR SHARE). */
+    @Transactional
+    override fun findByIdForShare(id: Uuid): Auction? =
+        AuctionTable.selectAll().where { AuctionTable.id eq id }
+            .forUpdate(if (isPostgres()) ForUpdateOption.PostgreSQL.ForShare() else ForUpdateOption.ForUpdate)
+            .singleOrNull()
+            ?.toDomain()
+
+    /** A8: due auctions, locked; other instances skip them (SKIP LOCKED). */
+    @Transactional
+    override fun claimExpiredVickreyForSettlement(beforeTime: Instant, limit: Int): List<VickreyAuction> =
+        AuctionTable.selectAll().where {
+            (AuctionTable.type eq AuctionType.VICKREY) and
+                    (AuctionTable.status notInList listOf(AuctionStatus.SETTLED, AuctionStatus.CANCELLED)) and
+                    (AuctionTable.revealEndTime lessEq beforeTime)
+        }
+            .orderBy(AuctionTable.revealEndTime, SortOrder.ASC)
+            .limit(limit)
+            .forUpdate(
+                if (isPostgres()) ForUpdateOption.PostgreSQL.ForUpdate(ForUpdateOption.PostgreSQL.MODE.SKIP_LOCKED)
+                else ForUpdateOption.ForUpdate
+            )
+            .map { it.toDomain() as VickreyAuction }
+
+    /** A8: conditional settle; 0 rows = already settled/cancelled elsewhere. */
+    @Transactional
+    override fun markSettled(auctionId: Uuid, winnerId: Uuid?, finalPrice: Long?, secondBidderId: Uuid?): Boolean =
+        AuctionTable.update({
+            (AuctionTable.id eq auctionId) and
+                    (AuctionTable.type eq AuctionType.VICKREY) and
+                    (AuctionTable.status notInList listOf(AuctionStatus.SETTLED, AuctionStatus.CANCELLED))
+        }) {
+            it[AuctionTable.status] = AuctionStatus.SETTLED
+            it[AuctionTable.winnerId] = winnerId
+            it[AuctionTable.finalPrice] = finalPrice
+            it[AuctionTable.secondBidderId] = secondBidderId
+            it[AuctionTable.version] = AuctionTable.version + 1
+        } == 1
+
+    /** A9: one UPDATE ... RETURNING on PostgreSQL; H2 (tests) falls back to UPDATE + SELECT. */
+    @Transactional
+    override fun completeDutchPurchase(
+        auctionId: Uuid,
+        buyerId: Uuid,
+        expectedVersion: Long,
+        finalPrice: Long,
+        now: Instant,
+    ): DutchAuction? {
+        if (finalPrice < 0) return null
+        if (!isPostgres()) {
+            return if (tryCompleteDutchPurchase(auctionId, buyerId, expectedVersion, finalPrice, now))
+                findById(auctionId) as? DutchAuction else null
+        }
+        return AuctionTable.updateReturning(
+            returning = AuctionTable.columns,
+            where = {
+                (AuctionTable.id eq auctionId) and
+                        (AuctionTable.type eq AuctionType.DUTCH) and
+                        (AuctionTable.status eq AuctionStatus.ACTIVE) and
+                        (AuctionTable.winnerId.isNull()) and
+                        (AuctionTable.version eq expectedVersion) and
+                        (AuctionTable.startTime lessEq now) and
+                        (AuctionTable.endTime greater now)
+            }
+        ) {
+            it[AuctionTable.status] = AuctionStatus.SOLD
+            it[AuctionTable.winnerId] = buyerId
+            it[AuctionTable.finalPrice] = finalPrice
+            it[AuctionTable.version] = expectedVersion + 1
+        }.singleOrNull()?.toDomain() as? DutchAuction
+    }
 }

@@ -1,5 +1,10 @@
 package example.kronyka.infrastructure.security
 
+import io.micrometer.core.instrument.MeterRegistry
+import org.springframework.beans.factory.ObjectProvider
+import org.springframework.beans.factory.annotation.Value
+import kotlin.time.Duration.Companion.milliseconds
+
 import example.kronyka.presentation.dto.ApiResponse
 import example.kronyka.presentation.dto.ErrorCode
 import org.springframework.context.annotation.Bean
@@ -21,8 +26,20 @@ import tools.jackson.databind.ObjectMapper
 @Configuration
 class SecurityConfig {
 
+    /** B6: wrap BCrypt in a bulkhead when `kronyka.feature.bulkhead.enabled=true`. */
     @Bean
-    fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
+    fun passwordEncoder(
+        @Value("\${kronyka.feature.bulkhead.enabled:false}") bulkheadEnabled: Boolean,
+        @Value("\${kronyka.bulkhead.bcrypt.max-concurrent:0}") maxConcurrent: Int,
+        @Value("\${kronyka.bulkhead.bcrypt.max-wait-ms:1000}") maxWaitMs: Long,
+        meterRegistry: ObjectProvider<MeterRegistry>,
+    ): PasswordEncoder {
+        val bcrypt = BCryptPasswordEncoder()
+        if (!bulkheadEnabled) return bcrypt
+        val permits = if (maxConcurrent > 0) maxConcurrent
+        else (Runtime.getRuntime().availableProcessors() - 1).coerceAtLeast(1)
+        return BoundedPasswordEncoder(bcrypt, permits, maxWaitMs.milliseconds, meterRegistry.ifAvailable)
+    }
 
     @Bean
     fun userDetailsService(): UserDetailsService = UserDetailsService { username ->
@@ -60,7 +77,10 @@ class SecurityConfig {
                     "/v3/api-docs.yaml",
                     "/actuator/health",
                     "/actuator/health/**",
-                    "/actuator/info"
+                    "/actuator/info",
+                    // C7: scraped by Prometheus inside the compose network; the gateway (B7)
+                    // returns 404 for every /actuator path except health.
+                    "/actuator/prometheus"
                 ).permitAll()
                 it.anyRequest().authenticated()
             }

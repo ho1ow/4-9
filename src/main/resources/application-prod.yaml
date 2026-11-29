@@ -1,0 +1,6 @@
+# Production profile (SPRING_PROFILES_ACTIVE=prod). B8 (V16): no public API explorer.
+springdoc:
+  api-docs:
+    enabled: false
+scalar:
+  enabled: false

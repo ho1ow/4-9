@@ -27,3 +27,7 @@ scalar:
   theme: deepSpace
 
 
+
+# B2: the application has no default JWT secret any more; tests use this test-only value.
+jwt:
+  secret: test-only-jwt-secret-not-for-production-0123456789

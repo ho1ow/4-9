@@ -110,14 +110,20 @@ class VickreyAuctionService(
                   blindHash: String,
                   lockupDeposit: Long
     ): VickreyBid {
-        val auction = getVickreyAuction(auctionId)
+        // A1 (fixes C2): shared row lock blocks a concurrent cancel but not other bidders.
+        val locked = auctionRepository.findByIdForShare(auctionId) ?: throw AuctionNotFoundException()
+        val auction = locked as? VickreyAuction ?: throw InvalidAuctionTypeException()
         val currentTime = Clock.System.now()
         auction.ensureCommitPhase(currentTime)
+
+        // B3 (fixes V2): the seller must not bid on their own auction (shill bidding).
+        if (auction.sellerId == bidderId) throw UnauthorizedAuctionActionException()
 
         if (lockupDeposit < auction.reservePrice) throw InvalidDepositException()
 
         val bid = bidRepository.findByAuctionIdAndBidderId(auctionId, bidderId)
-            ?.copy(blindHash = blindHash, lockupDeposit = lockupDeposit)
+            // V15: a re-commit moves the bid to the back of the tie-break queue.
+            ?.copy(blindHash = blindHash, lockupDeposit = lockupDeposit, createdAt = currentTime)
             ?: VickreyBid(
                 id = Uuid.generateV7(),
                 auctionId = auction.id,
@@ -126,8 +132,8 @@ class VickreyAuctionService(
                 lockupDeposit = lockupDeposit,
                 createdAt = currentTime
             )
-        bidRepository.upsert(bid)
-        return bid
+        // A3 (fixes V28): return the row as persisted, not the in-memory candidate.
+        return bidRepository.upsertReturning(bid)
     }
 
     fun revealBid(auctionId: Uuid,
@@ -142,7 +148,8 @@ class VickreyAuctionService(
         val bid = bidRepository.findByAuctionIdAndBidderId(auctionId, bidderId)
             ?: throw BidNotFoundException()
 
-        if (actualBid > bid.lockupDeposit) throw RevealMismatchException()
+        // V23: explicit reason instead of a misleading "hash mismatch".
+        if (actualBid > bid.lockupDeposit) throw RevealMismatchException("Actual bid exceeds the lockup deposit")
 
         if (!matchesBlindHash(bid.blindHash, actualBid, secretSalt)) throw RevealMismatchException()
 
@@ -157,8 +164,15 @@ class VickreyAuctionService(
 
     fun settleAuction(auctionId: Uuid): SettlementResult {
         val auction = getVickreyAuction(auctionId)
-        val currentTime = Clock.System.now()
-        auction.ensureSettlePhase(currentTime)
+        return settle(auction) ?: throw InvalidAuctionStateException("Auction is already settled")
+    }
+
+    /**
+     * A8: settle [auction] with a conditional update. Returns null when another instance (or a
+     * cancel) got there first, so running the scheduler on several instances is safe.
+     */
+    fun settle(auction: VickreyAuction, now: Instant = Clock.System.now()): SettlementResult? {
+        auction.ensureSettlePhase(now)
 
         val bids = bidRepository.findAllRevealedBidsByAuctionId(auction.id)
         val results = calculateSettlement(
@@ -166,13 +180,13 @@ class VickreyAuctionService(
             auctionId = auction.id,
             revealedBids = bids
         )
-        auctionRepository.save(auction.copy(
-            status = AuctionStatus.SETTLED,
+        val settled = auctionRepository.markSettled(
+            auctionId = auction.id,
             winnerId = results.winnerId,
             finalPrice = results.finalPrice,
             secondBidderId = results.secondBidderId,
-        ))
-        return results
+        )
+        return if (settled) results else null
     }
 
     fun getCommitmentCount(auctionId: Uuid): Long =

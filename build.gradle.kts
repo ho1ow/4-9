@@ -28,6 +28,11 @@ dependencies {
     implementation(libs.springBoot.starterSecurity)
     implementation(libs.springBoot.starterValidation)
     implementation(libs.springBoot.starterWebmvc)
+    // Phase 2
+    implementation(libs.springBoot.starterDataRedis)   // C4/C5/A6: cache, Dutch gate, pub/sub
+    implementation(libs.caffeine)                      // A6: L1 cache
+    implementation(libs.resilience4j.circuitbreaker)   // C6
+    runtimeOnly(libs.micrometer.prometheus)            // C7
     implementation(libs.exposed.springBoot4Starter)
     implementation(libs.exposed.javaTime)
     implementation(libs.exposed.kotlinDatetime)

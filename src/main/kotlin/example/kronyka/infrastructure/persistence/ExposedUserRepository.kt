@@ -1,5 +1,8 @@
 package example.kronyka.infrastructure.persistence
 
+import example.kronyka.domain.model.AppException
+import example.kronyka.presentation.dto.ErrorCode
+
 import example.kronyka.infrastructure.persistence.tables.UserTable
 import example.kronyka.domain.model.User
 import example.kronyka.domain.repository.UserRepository
@@ -34,7 +37,22 @@ class ExposedUserRepository : UserRepository {
         !UserTable.selectAll().where { UserTable.username eq username }.empty()
     }
 
-    override suspend fun create(username: String, passwordHash: String, fullName: String): User = newSuspendedTransaction {
+    /**
+     * A2 (fixes C4): the unique index is the real guard against concurrent registrations.
+     * A duplicate is reported as 409 USER_ALREADY_EXISTS instead of leaking the SQL error.
+     */
+    override suspend fun create(username: String, passwordHash: String, fullName: String): User =
+        try {
+            insertUser(username, passwordHash, fullName)
+        } catch (ex: Exception) {
+            if (isUniqueViolation(ex)) throw AppException(ErrorCode.USER_ALREADY_EXISTS, "Username '$username' is already taken")
+            throw ex
+        }
+
+    private fun isUniqueViolation(ex: Throwable): Boolean =
+        generateSequence(ex) { it.cause }.take(10).filterIsInstance<java.sql.SQLException>().any { it.sqlState == "23505" }
+
+    private suspend fun insertUser(username: String, passwordHash: String, fullName: String): User = newSuspendedTransaction {
         val id = Uuid.generateV7()
         val now = Clock.System.now()
         UserTable.insert {

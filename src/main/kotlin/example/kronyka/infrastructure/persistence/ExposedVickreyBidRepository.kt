@@ -50,9 +50,9 @@ class ExposedVickreyBidRepository : VickreyBidRepository {
                 VickreyBidTable.auctionId,
                 VickreyBidTable.bidderId
             ),
+            // V15: created_at is refreshed on re-commit (tie-break = latest commit time).
             onUpdateExclude = listOf(
-                VickreyBidTable.id,
-                VickreyBidTable.createdAt
+                VickreyBidTable.id
             )
         ) {
             it[id] = bid.id

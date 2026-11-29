@@ -4,7 +4,6 @@ import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpHeaders
-import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.web.AuthenticationEntryPoint
@@ -28,8 +27,11 @@ class JwtAuthFilter(
                 ?.let(tokenProvider::getUserIdFromToken)
 
             if (userId == null) {
+                // B5 (fixes V29): an invalid/expired token is treated as anonymous instead of being
+                // rejected here. Public endpoints (login, listing) keep working; protected ones are
+                // still rejected with 401 by the authorization rules and the entry point.
                 SecurityContextHolder.clearContext()
-                authenticationEntryPoint.commence(request, response, BadCredentialsException("Invalid JWT"))
+                filterChain.doFilter(request, response)
                 return
             }
 

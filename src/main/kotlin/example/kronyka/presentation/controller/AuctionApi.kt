@@ -61,7 +61,9 @@ interface AuctionApi {
         @Parameter(description = "Zero-based page index (must be >= 0)", example = "0")
         @RequestParam(defaultValue = "0") page: Int,
         @Parameter(description = "Page size between 1 and 100", example = "20")
-        @RequestParam(defaultValue = "20") size: Int
+        @RequestParam(defaultValue = "20") size: Int,
+        @Parameter(description = "Keyset cursor from a previous `next_cursor` (when keyset pagination is enabled)")
+        @RequestParam(required = false) cursor: String? = null
     ): ApiResponse<AuctionPageResponse>
 
     @Operation(
@@ -704,6 +706,8 @@ interface AuctionApi {
     fun buyDutchAuction(
         @Parameter(description = "Auction unique identifier", example = "0192e2b3-7a20-72c0-8a43-02f5e3ef5499")
         @PathVariable id: Uuid,
-        @AuthenticationPrincipal buyerId: Uuid
+        @AuthenticationPrincipal buyerId: Uuid,
+        @Parameter(description = "Reject the purchase if the current price is above this value")
+        @RequestParam(name = "max_price", required = false) maxPrice: Long? = null
     ): ApiResponse<DutchBuyResponse>
 }

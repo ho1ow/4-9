@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonAlias
 import com.fasterxml.jackson.annotation.JsonProperty
 import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -18,15 +19,18 @@ data class RegisterRequest(
     @field:Schema(description = "Unique username for authentication", example = "alice", minLength = 3, maxLength = 50)
     @field:NotBlank(message = "Username is required")
     @field:Size(min = 3, max = 50, message = "Username must be between 3 and 50 characters")
+    @field:Pattern(regexp = "^[A-Za-z0-9._-]+$", message = "Username may only contain letters, digits, '.', '_' and '-'")
     val username: String? = null,
 
     @field:Schema(description = "Raw password (minimum 6 characters)", example = "SecurePassword123@", minLength = 6)
     @field:NotBlank(message = "Password is required")
-    @field:Size(min = 6, message = "Password must be at least 6 characters")
+    @field:Size(min = 6, max = 72, message = "Password must be between 6 and 72 characters")
     val password: String? = null,
 
     @field:Schema(description = "Display full name of the user", example = "Alice Wonderland")
     @field:NotBlank(message = "Full name is required")
+    @field:Size(max = 100, message = "Full name must be at most 100 characters")
+    @field:Pattern(regexp = "^[^<>]*$", message = "Full name must not contain < or >")
     @JsonProperty("full_name")
     @JsonAlias("fullName")
     @SerialName("full_name")
@@ -56,10 +60,12 @@ data class RegisterResponse(
 data class LoginRequest(
     @field:Schema(description = "Registered username", example = "alice")
     @field:NotBlank(message = "Username is required")
+    @field:Size(max = 50, message = "Username must be at most 50 characters")
     val username: String? = null,
 
     @field:Schema(description = "User password", example = "SecurePassword123@")
     @field:NotBlank(message = "Password is required")
+    @field:Size(max = 72, message = "Password must be at most 72 characters")
     val password: String? = null
 )
 

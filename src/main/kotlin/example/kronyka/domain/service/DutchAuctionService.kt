@@ -1,6 +1,7 @@
 package example.kronyka.domain.service
 
 import example.kronyka.domain.model.DutchPurchaseConflictException
+import example.kronyka.domain.model.DutchPriceChangedException
 import example.kronyka.domain.model.AuctionNotFoundException
 import example.kronyka.domain.model.DutchAuction
 import example.kronyka.domain.model.InvalidAuctionStateException
@@ -88,7 +89,8 @@ class DutchAuctionService(
     fun buyNow(
         auctionId: Uuid,
         buyerId: Uuid,
-        now: Instant = Clock.System.now()
+        now: Instant = Clock.System.now(),
+        maxPrice: Long? = null,
     ): DutchAuction {
         val auction = getDutchAuction(auctionId)
 
@@ -109,19 +111,29 @@ class DutchAuctionService(
             currentTime = now
         )
 
-        val success = auctionRepository.tryCompleteDutchPurchase(
+        // A9: the buyer never pays more than the price they agreed to.
+        if (maxPrice != null && currentPrice > maxPrice) {
+            throw DutchPriceChangedException("Current price $currentPrice is above max_price $maxPrice")
+        }
+
+        // A9: optimistic lock (version) + conditional update that returns the sold row
+        // (one UPDATE ... RETURNING on PostgreSQL instead of UPDATE + SELECT).
+        return auctionRepository.completeDutchPurchase(
             auctionId = auction.id,
             buyerId = buyerId,
             expectedVersion = auction.version,
             finalPrice = currentPrice,
             now = now
-        )
+        ) ?: throw DutchPurchaseConflictException()
+    }
 
-        if (!success) {
-            throw DutchPurchaseConflictException()
+    /** C5/A9: cheap validation before the purchase gate (seller, window, already sold). */
+    fun checkCanBuy(auctionId: Uuid, buyerId: Uuid, now: Instant = Clock.System.now()) {
+        val auction = getDutchAuction(auctionId)
+        if (auction.status == AuctionStatus.SOLD) {
+            throw DutchPurchaseConflictException("Dutch auction has already been sold")
         }
-
-        return getDutchAuction(auctionId)
+        auction.ensureCanBuy(now, buyerId)
     }
 
     private fun getDutchAuction(auctionId: Uuid): DutchAuction {

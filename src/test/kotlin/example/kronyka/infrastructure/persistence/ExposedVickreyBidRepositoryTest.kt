@@ -157,8 +157,8 @@ class ExposedVickreyBidRepositoryTest {
     }
 
     @Test
-    @DisplayName("upsert preserves original id and createdAt on recommitment with different id")
-    fun `upsert preserves original id and createdAt on recommitment with different id`() {
+    @DisplayName("upsert preserves original id but refreshes createdAt on recommitment (V15 tie-break)")
+    fun `upsert preserves original id and refreshes createdAt on recommitment with different id`() {
         val auction = createAndSaveAuction()
         val bidderId = insertTestUser()
         val initialTime = Clock.System.now() - 1.hours
@@ -197,7 +197,8 @@ class ExposedVickreyBidRepositoryTest {
 
         assertSoftly(retrieved) {
             id shouldBe originalId
-            createdAt shouldBe initialTime
+            // V15: tie-break uses the latest commit time, so re-committing cannot keep an early slot.
+            createdAt.toEpochMilliseconds() shouldBe laterTime.toEpochMilliseconds()
             blindHash shouldBe "hash_commit_2_updated"
             lockupDeposit shouldBe 300_000L
         }

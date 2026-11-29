@@ -3,6 +3,11 @@ package example.kronyka.infrastructure.persistence.routing
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import example.kronyka.infrastructure.config.FeatureFlagKeys
+import example.kronyka.infrastructure.observability.MetricNames
+import io.micrometer.core.instrument.Gauge
+import io.micrometer.core.instrument.MeterRegistry
+import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
@@ -10,32 +15,48 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Primary
 import org.springframework.jdbc.datasource.LazyConnectionDataSourceProxy
 import org.springframework.jdbc.datasource.lookup.AbstractRoutingDataSource
+import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.transaction.support.TransactionSynchronizationManager
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.function.Supplier
 import javax.sql.DataSource
 
 /**
  * Read/write split. Owners: A (routing rules, task A10) and C (replica in compose, task C10).
  *
- * Rule: a Spring transaction marked `@Transactional(readOnly = true)` goes to the replica,
- * everything else (writes, Exposed `newSuspendedTransaction`, no transaction) goes to the primary.
+ * Rule: a Spring transaction marked `@Transactional(readOnly = true)` goes to the replica;
+ * everything else (writes, `newSuspendedTransaction` in auth, no transaction) goes to the primary.
  *
- * MUST stay on the primary (stale reads are wrong there):
- * - Dutch price and buy-now, Vickrey commit/reveal, settlement, auth.
- * Verified with the toggle on: 483/500 `GET /api/auctions` transactions ran on the replica.
- * `ExposedAuctionRepository.findById/findAll/findExpiredUnsettledVickreyAuctions` are
- * `readOnly = true`, so these ALSO route to the replica today and must be fixed (A10):
- * - Dutch price (`getDutchPrice`) and buy-now pre-read,
- * - the settlement scheduler (`findExpiredUnsettledVickreyAuctions` + `findById` in `settleAuction`).
- * Fix: run them inside a non-read-only transaction (use case in `application/`), or add an
- * explicit primary hint. Document the accepted lag for list/detail (target < 100 ms).
+ * What reads the replica: `AuctionQueryService.list/listAfter/detail` (read-only use cases).
+ * What stays on the primary: Dutch price (`AuctionQueryService.dutchPrice`), buy-now, commit,
+ * reveal, settlement (claim with FOR UPDATE), auth. The settlement scan of the Phase 1 path
+ * (`findExpiredUnsettledVickreyAuctions`, read-only) may hit the replica; it only selects
+ * candidates and the conditional UPDATE on the primary decides.
+ *
+ * Fallback: [ReplicaHealth] pings the replica every second; while it is down, read-only
+ * transactions go to the primary.
  */
 enum class DataSourceRole { PRIMARY, REPLICA }
 
-class ReadReplicaRoutingDataSource : AbstractRoutingDataSource() {
+class ReadReplicaRoutingDataSource(private val replicaHealth: ReplicaHealth) : AbstractRoutingDataSource() {
     override fun determineCurrentLookupKey(): DataSourceRole =
-        if (TransactionSynchronizationManager.isActualTransactionActive() &&
+        if (replicaHealth.isUp() &&
+            TransactionSynchronizationManager.isActualTransactionActive() &&
             TransactionSynchronizationManager.isCurrentTransactionReadOnly()
         ) DataSourceRole.REPLICA else DataSourceRole.PRIMARY
+}
+
+class ReplicaHealth(private val replica: DataSource) {
+    private val logger = LoggerFactory.getLogger(ReplicaHealth::class.java)
+    private val up = AtomicBoolean(true)
+
+    fun isUp(): Boolean = up.get()
+
+    @Scheduled(fixedDelayString = "\${kronyka.datasource.replica.health-check-ms:1000}")
+    fun check() {
+        val ok = runCatching { replica.connection.use { it.isValid(1) } }.getOrDefault(false)
+        if (up.getAndSet(ok) != ok) logger.warn("Read replica is now {}", if (ok) "UP" else "DOWN (reads go to primary)")
+    }
 }
 
 /**
@@ -47,18 +68,34 @@ class ReadReplicaRoutingDataSource : AbstractRoutingDataSource() {
 class ReadReplicaDataSourceConfig {
 
     @Bean
-    @Primary
-    fun dataSource(
-        @Value("\${spring.datasource.url}") primaryUrl: String,
+    fun replicaDataSource(
         @Value("\${kronyka.datasource.replica.url}") replicaUrl: String,
         @Value("\${spring.datasource.username}") username: String,
         @Value("\${spring.datasource.password}") password: String,
         @Value("\${kronyka.datasource.pool-size:10}") poolSize: Int,
+    ): HikariDataSource = pool("replica", replicaUrl, username, password, poolSize)
+
+    @Bean
+    fun replicaHealth(replicaDataSource: HikariDataSource, meterRegistry: ObjectProvider<MeterRegistry>): ReplicaHealth =
+        ReplicaHealth(replicaDataSource).also { health ->
+            meterRegistry.ifAvailable?.let {
+                Gauge.builder(MetricNames.REPLICA_UP, Supplier<Number> { if (health.isUp()) 1 else 0 }).register(it)
+            }
+        }
+
+    @Bean
+    @Primary
+    fun dataSource(
+        @Value("\${spring.datasource.url}") primaryUrl: String,
+        @Value("\${spring.datasource.username}") username: String,
+        @Value("\${spring.datasource.password}") password: String,
+        @Value("\${kronyka.datasource.pool-size:10}") poolSize: Int,
+        replicaDataSource: HikariDataSource,
+        replicaHealth: ReplicaHealth,
     ): DataSource {
         val primary = pool("primary", primaryUrl, username, password, poolSize)
-        val replica = pool("replica", replicaUrl, username, password, poolSize)
-        val routing = ReadReplicaRoutingDataSource().apply {
-            setTargetDataSources(mapOf<Any, Any>(DataSourceRole.PRIMARY to primary, DataSourceRole.REPLICA to replica))
+        val routing = ReadReplicaRoutingDataSource(replicaHealth).apply {
+            setTargetDataSources(mapOf<Any, Any>(DataSourceRole.PRIMARY to primary, DataSourceRole.REPLICA to replicaDataSource))
             setDefaultTargetDataSource(primary)
         }
         routing.afterPropertiesSet()
@@ -74,6 +111,7 @@ class ReadReplicaDataSourceConfig {
             username = user
             password = pass
             maximumPoolSize = size
+            connectionTimeout = 2_000
             isReadOnly = name == "replica"
         })
 }
