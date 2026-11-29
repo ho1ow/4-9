@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
-# Full baseline/after run used for the Phase 2 report (owner: C, task C1/C9).
-# usage (from bench/): scripts/run_baseline.sh [BASE_URL=http://localhost:8888/api]
+# Full measurement set used in the report (owner: C, tasks C1/C9).
+# usage (from bench/): [REPEAT=3] [BASE_URL=http://localhost:8888/api] [TAG=phase1] scripts/run_baseline.sh
+# - one warm-up run (discarded), then every scenario REPEAT times; summarize.py reports medians.
 set -euo pipefail
-base=${1:-BASE_URL=http://localhost:8888/api}
-for r in 200 400 600 1000; do scripts/run_k6.sh "read_$r" SCEN=read RATE=$r USERS=20 "$base"; done
-for r in 20 40; do scripts/run_k6.sh "login_$r" SCEN=login RATE=$r USERS=100 "$base"; done
-scripts/run_k6.sh read_300_alone SCEN=read RATE=300 USERS=20 "$base"
-scripts/run_k6.sh mixed_read300_login40 SCEN=mixed_auth RATE=40 USERS=100 "$base"
-scripts/run_k6.sh dutch_flash_500 SCEN=dutch_flash USERS=500 DURATION=40s "$base"
-scripts/run_k6.sh commit_300 SCEN=commit RATE=300 USERS=100 "$base"
-python3 -I scripts/summarize.py
+REPEAT=${REPEAT:-1}
+BASE="BASE_URL=${BASE_URL:-http://localhost:8888/api}"
+TAG=${TAG:-run}
+scripts/run_k6.sh "_warmup" SCEN=read RATE=200 USERS=20 DURATION=30s "$BASE"
+rm -f results/_warmup.*
+for i in $(seq 1 "$REPEAT"); do
+  for r in 200 400 600 1000; do scripts/run_k6.sh "${TAG}_read_${r}_r$i" SCEN=read RATE=$r USERS=20 "$BASE"; done
+  for r in 20 40; do scripts/run_k6.sh "${TAG}_login_${r}_r$i" SCEN=login RATE=$r USERS=100 "$BASE"; done
+  scripts/run_k6.sh "${TAG}_read300_alone_r$i" SCEN=read RATE=300 USERS=20 "$BASE"
+  scripts/run_k6.sh "${TAG}_read300_login40_r$i" SCEN=mixed_auth RATE=40 USERS=100 "$BASE"
+  scripts/run_k6.sh "${TAG}_dutch_flash_r$i" SCEN=dutch_flash USERS=500 DURATION=40s "$BASE"
+  scripts/run_k6.sh "${TAG}_commit_300_r$i" SCEN=commit RATE=300 USERS=100 "$BASE"
+done
+python3 -I scripts/summarize.py "$TAG"

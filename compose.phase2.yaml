@@ -1,9 +1,41 @@
-# Phase 2 overlay (owner: C, task C4). Base services come from compose.yaml.
-#   docker compose -f compose.yaml -f compose.phase2.yaml up -d --build
-# Gateway: http://localhost:${GATEWAY_PORT:-8000}  Grafana: http://localhost:${GRAFANA_PORT:-3000}
+# Phase 2 stack (owner: C, task C4). Base services come from compose.yaml.
+#
+#   export JWT_SECRET=$(openssl rand -base64 48)
+#   SERVER_PORT=8888 docker compose -p kronyka-p2 -f compose.yaml -f compose.phase2.yaml up -d --build --wait
+#
+# Every Phase 2 toggle is ON here (set KRONYKA_FEATURE_<NAME>=false to measure one improvement
+# in isolation). compose.yaml alone keeps the Phase 1 behaviour (all toggles off) = baseline.
+#
+# Entry points: gateway http://localhost:${GATEWAY_PORT:-8000}, Grafana http://localhost:${GRAFANA_PORT:-3000},
+# app (direct, for tests) http://localhost:${SERVER_PORT:-8080}.
+
+x-app-env: &app-env
+  SERVER_PORT: "8080"
+  SPRING_PROFILES_ACTIVE: prod
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-kronyka}
+  SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-kronyka}
+  SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-kronyka_secret}
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (at least 32 bytes)}
+  JWT_EXPIRATION: "${JWT_EXPIRATION:-86400}"
+  KRONYKA_AUCTION_SETTLEMENT_ENABLED: "true"
+  KRONYKA_AUCTION_SETTLEMENT_FIXED_DELAY_MS: "${KRONYKA_AUCTION_SETTLEMENT_FIXED_DELAY_MS:-5000}"
+  KRONYKA_AUCTION_SETTLEMENT_BATCH_SIZE: "${KRONYKA_AUCTION_SETTLEMENT_BATCH_SIZE:-50}"
+  SPRING_DATA_REDIS_HOST: redis
+  KRONYKA_DATASOURCE_REPLICA_URL: jdbc:postgresql://postgres-replica:5432/${POSTGRES_DB:-kronyka}
+  KRONYKA_DATASOURCE_POOL_SIZE: "${KRONYKA_DATASOURCE_POOL_SIZE:-10}"
+  KRONYKA_FEATURE_KEYSET: ${KRONYKA_FEATURE_KEYSET:-true}
+  KRONYKA_FEATURE_CACHE: ${KRONYKA_FEATURE_CACHE:-true}
+  KRONYKA_FEATURE_OUTBOX: ${KRONYKA_FEATURE_OUTBOX:-true}
+  KRONYKA_FEATURE_SETTLE_SKIP_LOCKED: ${KRONYKA_FEATURE_SETTLE_SKIP_LOCKED:-true}
+  KRONYKA_FEATURE_BULKHEAD: ${KRONYKA_FEATURE_BULKHEAD:-true}
+  KRONYKA_FEATURE_DUTCH_GATE: ${KRONYKA_FEATURE_DUTCH_GATE:-true}
+  KRONYKA_FEATURE_CIRCUIT_BREAKER: ${KRONYKA_FEATURE_CIRCUIT_BREAKER:-true}
+  KRONYKA_FEATURE_READ_REPLICA: ${KRONYKA_FEATURE_READ_REPLICA:-true}
 
 services:
   postgres:
+    # V10: the database is reachable only inside the compose network.
+    ports: !reset []
     # C7: per-query statistics (top CPU queries before/after A4 indexes).
     command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=top", "-c", "pg_stat_statements.max=5000"]
     environment:
@@ -42,29 +74,33 @@ services:
       retries: 5
 
   app:
-    environment:
-      # Toggles under test (false = Phase 1 behaviour). See docs/phase2/STRUCTURE.md.
-      KRONYKA_FEATURE_KEYSET: ${KRONYKA_FEATURE_KEYSET:-false}
-      KRONYKA_FEATURE_CACHE: ${KRONYKA_FEATURE_CACHE:-false}
-      KRONYKA_FEATURE_OUTBOX: ${KRONYKA_FEATURE_OUTBOX:-false}
-      KRONYKA_FEATURE_SETTLE_SKIP_LOCKED: ${KRONYKA_FEATURE_SETTLE_SKIP_LOCKED:-false}
-      KRONYKA_FEATURE_BULKHEAD: ${KRONYKA_FEATURE_BULKHEAD:-false}
-      KRONYKA_FEATURE_DUTCH_GATE: ${KRONYKA_FEATURE_DUTCH_GATE:-false}
-      KRONYKA_FEATURE_CIRCUIT_BREAKER: ${KRONYKA_FEATURE_CIRCUIT_BREAKER:-false}
-      SPRING_DATA_REDIS_HOST: redis
-      KRONYKA_FEATURE_READ_REPLICA: ${KRONYKA_FEATURE_READ_REPLICA:-false}
-      KRONYKA_DATASOURCE_REPLICA_URL: jdbc:postgresql://postgres-replica:5432/${POSTGRES_DB:-kronyka}
+    image: kronyka-app:phase2
+    environment: *app-env
     depends_on:
-      redis:
+      postgres:
         condition: service_healthy
       postgres-replica:
         condition: service_healthy
+      redis:
+        condition: service_healthy
 
-  # TODO(C4): second instance, enable only after A8 (SKIP LOCKED settlement) is merged.
-  # app2:
-  #   extends: { file: compose.yaml, service: app }
-  #   container_name: kronyka-app-2
-  #   ports: !reset []
+  # Active redundancy (B7/C4): second instance behind the gateway. Safe because settlement
+  # uses conditional updates + SKIP LOCKED (A8) and caches are invalidated via the outbox (A7).
+  app2:
+    image: kronyka-app:phase2
+    pull_policy: never
+    container_name: kronyka-app-2
+    restart: unless-stopped
+    environment: *app-env
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 25s
+      retries: 3
+    depends_on:
+      app:
+        condition: service_healthy
 
   gateway:
     image: nginx:1.29-alpine
@@ -74,20 +110,21 @@ services:
       - ./gateway/proxy_common.conf:/etc/nginx/proxy_common.conf:ro
     ports:
       - "${GATEWAY_PORT:-8000}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/actuator/health >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     depends_on:
       app:
         condition: service_healthy
-
-  prometheus:
-    image: prom/prometheus:v3.5.0
-    container_name: kronyka-prometheus
-    volumes:
-      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      app2:
+        condition: service_healthy
 
   postgres-exporter:
     image: prometheuscommunity/postgres-exporter:v0.17.1
     container_name: kronyka-postgres-exporter
-    # Query text: join the queryid label with pg_stat_statements in psql (this exporter version has no include_query flag).
+    # Query text: join the queryid label with pg_stat_statements in psql (no include_query flag in this version).
     command: ["--collector.stat_statements"]
     environment:
       DATA_SOURCE_URI: postgres:5432/${POSTGRES_DB:-kronyka}?sslmode=disable
@@ -106,6 +143,12 @@ services:
       redis:
         condition: service_healthy
 
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: kronyka-prometheus
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
   grafana:
     image: grafana/grafana:12.1.0
     container_name: kronyka-grafana
@@ -118,8 +161,6 @@ services:
     ports:
       - "${GRAFANA_PORT:-3000}:3000"
     depends_on: [prometheus]
-
-# TODO(C4/V10): stop publishing the postgres port in compose.yaml once nobody needs local psql.
 
 volumes:
   pgdata-replica:

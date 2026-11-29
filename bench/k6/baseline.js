@@ -3,10 +3,13 @@
 //   SCEN = read | login | mixed_auth | dutch_flash | commit
 import http from 'k6/http';
 import crypto from 'k6/crypto';
-import { check } from 'k6';
+import { check, sleep } from 'k6';
 import { Trend, Counter } from 'k6/metrics';
 
 const BASE = __ENV.BASE_URL || 'http://localhost:8888/api';
+// Setup (registration/login of test users) goes straight to the app: the gateway rate limit and
+// the BCrypt bulkhead are under test, not the fixture.
+const SETUP_BASE = __ENV.SETUP_BASE_URL || 'http://localhost:8888/api';
 const SCEN = __ENV.SCEN || 'read';
 const RATE = parseInt(__ENV.RATE || '200');
 const DUR = __ENV.DURATION || '30s';
@@ -57,39 +60,51 @@ export const options = {
 
 function iso(ms) { return new Date(ms).toISOString(); }
 
+function batchWithRetry(requests) {
+  // Retry 429/503 (rate limit, bulkhead) a few times; return the final responses.
+  let out = http.batch(requests);
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const retry = out.map((r, i) => (r.status === 429 || r.status === 503 ? i : -1)).filter((i) => i >= 0);
+    if (retry.length === 0) break;
+    sleep(1);
+    const again = http.batch(retry.map((i) => requests[i]));
+    retry.forEach((idx, k) => { out[idx] = again[k]; });
+  }
+  return out;
+}
+
 export function setup() {
   const stamp = Date.now();
-  // users + tokens (parallel batches of 50)
   const users = [];
-  for (let i = 0; i < USERS; i += 50) {
+  for (let i = 0; i < USERS; i += 10) {
     const regs = [];
-    for (let j = i; j < Math.min(i + 50, USERS); j++) {
+    for (let j = i; j < Math.min(i + 10, USERS); j++) {
       const u = `bench_${stamp}_${j}`;
       users.push(u);
-      regs.push(['POST', `${BASE}/auth/register`, JSON.stringify({ username: u, password: 'Passw0rd!', full_name: u }), JSONH]);
+      regs.push(['POST', `${SETUP_BASE}/auth/register`, JSON.stringify({ username: u, password: 'Passw0rd!', full_name: u }), JSONH]);
     }
-    http.batch(regs);
+    batchWithRetry(regs);
   }
   const tokens = [];
-  for (let i = 0; i < users.length; i += 50) {
-    const logins = users.slice(i, i + 50).map((u) => ['POST', `${BASE}/auth/login`, JSON.stringify({ username: u, password: 'Passw0rd!' }), JSONH]);
-    http.batch(logins).forEach((r) => tokens.push(r.json('result.access_token')));
+  for (let i = 0; i < users.length; i += 10) {
+    const logins = users.slice(i, i + 10).map((u) => ['POST', `${SETUP_BASE}/auth/login`, JSON.stringify({ username: u, password: 'Passw0rd!' }), JSONH]);
+    batchWithRetry(logins).forEach((r) => tokens.push(r.json('result.access_token')));
   }
   const seller = tokens[0];
   const auth = (t) => ({ headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` } });
   // ids for detail/price reads
-  const list = http.get(`${BASE}/auctions?page=0&size=100`).json('result.items') || [];
+  const list = http.get(`${SETUP_BASE}/auctions?page=0&size=100`).json('result.items') || [];
   const ids = list.map((a) => a.auction_id);
-  const dutchIds = (http.get(`${BASE}/auctions?type=DUTCH&page=0&size=100`).json('result.items') || []).map((a) => a.auction_id);
+  const dutchIds = (http.get(`${SETUP_BASE}/auctions?type=DUTCH&page=0&size=100`).json('result.items') || []).map((a) => a.auction_id);
   let flashId = null, vickId = null;
   if (SCEN === 'dutch_flash') {
-    flashId = http.post(`${BASE}/auctions/dutch`, JSON.stringify({
+    flashId = http.post(`${SETUP_BASE}/auctions/dutch`, JSON.stringify({
       title: 'FLASH', start_price: 1000000, floor_price: 1000, step_decrement: 1000, step_interval_seconds: 60,
       start_time: iso(Date.now() - 1000), end_time: iso(Date.now() + 3600e3),
     }), auth(seller)).json('result.auction_id');
   }
   if (SCEN === 'commit') {
-    vickId = http.post(`${BASE}/auctions`, JSON.stringify({
+    vickId = http.post(`${SETUP_BASE}/auctions`, JSON.stringify({
       title: 'BURST', reserve_price: 100, start_time: iso(Date.now() - 1000),
       commit_end_time: iso(Date.now() + 3600e3), reveal_end_time: iso(Date.now() + 7200e3),
     }), auth(seller)).json('result.auction_id');

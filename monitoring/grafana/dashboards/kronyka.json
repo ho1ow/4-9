@@ -183,6 +183,90 @@
           "expr": "sum by (mode) (pg_locks_count{datname=\"kronyka\"})"
         }
       ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Cache hit ratio (A6)",
+      "gridPos": {
+        "x": 0,
+        "y": 49,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (cache) (rate(kronyka_cache_hit_total[1m])) / (sum by (cache) (rate(kronyka_cache_hit_total[1m])) + sum by (cache) (rate(kronyka_cache_miss_total[1m])))"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Load shedding: BCrypt bulkhead 503 / Dutch gate 409 (B6, C5)",
+      "gridPos": {
+        "x": 12,
+        "y": 49,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "rate(kronyka_bcrypt_rejected_total[1m])"
+        },
+        {
+          "expr": "rate(kronyka_dutch_gate_rejected_total[1m])"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Circuit breaker state (0 closed, 1 half-open, 2 open) / Redis fallbacks (C6)",
+      "gridPos": {
+        "x": 0,
+        "y": 57,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "kronyka_circuit_state"
+        },
+        {
+          "expr": "rate(kronyka_redis_fallback_total[1m])"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Read replica up / replication lag bytes (A10, C10)",
+      "gridPos": {
+        "x": 12,
+        "y": 57,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "kronyka_replica_up"
+        },
+        {
+          "expr": "pg_stat_replication_pg_wal_lsn_diff"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Settlements/s (A8)",
+      "gridPos": {
+        "x": 0,
+        "y": 65,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(kronyka_settle_total[1m]))"
+        }
+      ]
     }
   ]
 }

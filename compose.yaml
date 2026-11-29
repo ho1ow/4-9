@@ -28,7 +28,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-kronyka}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-kronyka}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-kronyka_secret}
-      JWT_SECRET: ${JWT_SECRET:-kronyka-default-super-secret-hmac-sha256-key-32-chars-minimum!}
+      # B2 (V1): no default secret. Example: export JWT_SECRET=$(openssl rand -base64 48)
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (at least 32 bytes)}
       JWT_EXPIRATION: "${JWT_EXPIRATION:-86400}"
       KRONYKA_AUCTION_SETTLEMENT_ENABLED: "${KRONYKA_AUCTION_SETTLEMENT_ENABLED:-true}"
       KRONYKA_AUCTION_SETTLEMENT_FIXED_DELAY_MS: "${KRONYKA_AUCTION_SETTLEMENT_FIXED_DELAY_MS:-5000}"

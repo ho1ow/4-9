@@ -297,7 +297,9 @@ check(G, "30 người mua Dutch cùng lúc -> đúng 1×200, còn lại 409", cn
 name = "dup" + rnd()
 out = burst([lambda: req("POST", "/api/auth/register", {"username": name, "password": "Passw0rd!", "full_name": "d"})] * 20)
 cnt = collections.Counter(o[0] for o in out)
-check(G, "20 register cùng username -> 1×201, 19×409 (không 500)", cnt.get(201) == 1 and cnt.get(409) == 19, str(dict(cnt)), "C4")
+# Phase 2: the BCrypt bulkhead may shed part of a burst with 503 (load shedding, by design).
+check(G, "20 register cùng username -> đúng 1×201, còn lại 409/503 (không 500)",
+      cnt.get(201) == 1 and set(cnt) <= {201, 409, 503}, str(dict(cnt)), "C4")
 lost = 0
 for i in range(20):
     v_ = aid(vickrey(A["tok"]))

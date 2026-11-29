@@ -1,15 +1,47 @@
-import json, sys, glob, os
-def g(m, k, f):
-    v = m.get(k, {}); return v.get(f)
-rows = []
-for p in sorted(glob.glob(os.path.join(os.path.dirname(__file__), "..", "results", "*.json"))):
-    m = json.load(open(p))["metrics"]; lab = os.path.basename(p)[:-5]
-    trend = next((t for t in ["read_rt","login_rt","buy_rt","commit_rt"] if t in m and g(m,t,"avg") is not None), None)
-    def fmt(t):
-        if t not in m or g(m,t,"avg") is None: return ""
-        return f"{t[:-3]}: med {g(m,t,'med'):.0f} / p95 {g(m,t,'p(95)'):.0f} / p99 {g(m,t,'p(99)'):.0f} ms"
-    extra = " | ".join(x for x in [fmt("read_rt"), fmt("list_rt"), fmt("detail_rt"), fmt("price_rt"), fmt("login_rt"), fmt("buy_rt"), fmt("commit_rt")] if x)
-    fail = g(m,"http_req_failed","value")
-    rps = g(m,"http_reqs","rate"); drop = g(m,"dropped_iterations","count") or 0
-    buys = " ".join(f"{k}={int(g(m,k,'count') or 0)}" for k in ["buy_200","buy_409","buy_other"] if k in m)
-    print(f"{lab:16} rps={rps:7.1f} fail={fail*100:5.2f}% dropped={int(drop):6} | {extra} {buys}")
+"""Summarize k6 --summary-export files in bench/results (median over repeats `<label>_rN`).
+
+usage: python3 -I scripts/summarize.py [label-prefix]
+"""
+import glob, json, os, re, statistics, sys
+
+RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
+prefix = sys.argv[1] if len(sys.argv) > 1 else ""
+TRENDS = ["read_rt", "list_rt", "detail_rt", "price_rt", "login_rt", "buy_rt", "commit_rt"]
+
+
+def metric(m, key, field):
+    v = m.get(key) or {}
+    return v.get(field)
+
+
+runs = {}
+for path in sorted(glob.glob(os.path.join(RESULTS, f"{prefix}*.json"))):
+    label = os.path.basename(path)[:-5]
+    if label.startswith("suite"):
+        continue
+    m = json.load(open(path)).get("metrics", {})
+    base = re.sub(r"_r\d+$", "", label)
+    row = {
+        "rps": metric(m, "http_reqs", "rate") or 0,
+        "fail": (metric(m, "http_req_failed", "value") or 0) * 100,
+        "dropped": metric(m, "dropped_iterations", "count") or 0,
+        "buy_200": metric(m, "buy_200", "count"), "buy_409": metric(m, "buy_409", "count"),
+        "buy_other": metric(m, "buy_other", "count"),
+    }
+    for t in TRENDS:
+        if metric(m, t, "avg") is not None:
+            row[t] = (metric(m, t, "p(95)"), metric(m, t, "p(99)"))
+    runs.setdefault(base, []).append(row)
+
+lines = ["| scenario | n | req/s | fail % | dropped | p95 / p99 (ms) | buy 200/409/other |", "|---|---|---|---|---|---|---|"]
+for base, rows in runs.items():
+    med = lambda k: statistics.median([r[k] for r in rows if r.get(k) is not None]) if any(r.get(k) is not None for r in rows) else None
+    trends = []
+    for t in TRENDS:
+        vals = [r[t] for r in rows if t in r]
+        if vals:
+            trends.append(f"{t[:-3]} {statistics.median(v[0] for v in vals):.0f}/{statistics.median(v[1] for v in vals):.0f}")
+    buys = "" if med("buy_200") is None else f"{med('buy_200'):.0f}/{med('buy_409'):.0f}/{med('buy_other'):.0f}"
+    lines.append(f"| {base} | {len(rows)} | {med('rps'):.0f} | {med('fail'):.2f} | {med('dropped'):.0f} | {'; '.join(trends)} | {buys} |")
+print("\n".join(lines))
+open(os.path.join(RESULTS, f"summary{('_' + prefix) if prefix else ''}.md"), "w").write("\n".join(lines) + "\n")
