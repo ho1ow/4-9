@@ -13,7 +13,7 @@ case "$1" in
 insert into users (id, username, password_hash, full_name, created_at)
 select gen_random_uuid(), 'settle_' || u || '_' || extract(epoch from now())::bigint, 'x', 'Settle user', $NOW
 from generate_series(1, 3) u;
-create temp table us as select id, row_number() over () rn from users where username like 'settle_%' order by created_at desc limit 3;
+create temp table us as select id, row_number() over (order by created_at desc, username) rn from users where username like 'settle_%' order by created_at desc, username limit 3;
 insert into auction (id, seller_id, title, "type", status, reserve_price, start_time, commit_end_time, reveal_end_time, end_time, "version", created_at)
 select gen_random_uuid(), (select id from us where rn = 1), 'SETTLE-' || g, 'VICKREY', 'COMMIT', 100,
        $NOW - interval '2 hours', $NOW - interval '1 minute', $NOW + interval '$T seconds', $NOW + interval '$T seconds', 0, $NOW

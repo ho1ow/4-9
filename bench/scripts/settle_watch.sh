@@ -16,6 +16,10 @@ while true; do
   [ $(( nowms - end )) -gt 300000 ] && { echo "$LABEL: TIMEOUT remaining=$remaining"; exit 1; }
   sleep 0.2
 done
-dup=$(docker exec kronyka-postgres psql -U kronyka -d kronyka -tAc "select case when to_regclass('outbox') is null then 'n/a' else (select count(*) - count(distinct auction_id) from outbox o join auction a on a.id = o.auction_id where a.title like 'SETTLE-%' and o.event_type = 'AuctionSettled')::text end")
+if [ "$(docker exec kronyka-postgres psql -U kronyka -d kronyka -tAc "select to_regclass('outbox') is not null")" = "t" ]; then
+  dup=$(docker exec kronyka-postgres psql -U kronyka -d kronyka -tAc "select count(*) - count(distinct auction_id) from outbox o join auction a on a.id = o.auction_id where a.title like 'SETTLE-%' and o.event_type = 'AuctionSettled'")
+else
+  dup="n/a (no outbox in Phase 1)"
+fi
 wrong=$(docker exec kronyka-postgres psql -U kronyka -d kronyka -tAc "select count(*) from auction where title like 'SETTLE-%' and (final_price is distinct from 300)")
 echo "$LABEL: $M auctions settled; first after $(( (first - end) ))ms, all after $(( (last - end) ))ms from reveal_end; processing span $(( last - first ))ms; duplicate events=$dup; wrong price=$wrong"
