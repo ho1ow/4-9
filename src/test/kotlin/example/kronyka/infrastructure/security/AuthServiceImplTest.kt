@@ -5,7 +5,6 @@ import example.kronyka.domain.model.User
 import example.kronyka.domain.repository.UserRepository
 import example.kronyka.domain.service.AuthService
 import example.kronyka.presentation.dto.ErrorCode
-import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -31,7 +30,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    fun `register successfully creates new user with hashed password`() = runBlocking {
+    fun `register successfully creates new user with hashed password`() = run {
         val user = authService.register(
             username = "alice",
             password = "SecretPassword123@",
@@ -47,7 +46,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    fun `register throws AppException when username is taken`() = runBlocking {
+    fun `register throws AppException when username is taken`() = run {
         authService.register(
             username = "alice",
             password = "Password123@",
@@ -55,7 +54,7 @@ class AuthServiceImplTest {
         )
 
         val exception = assertThrows<AppException> {
-            runBlocking {
+            run {
                 authService.register(
                     username = "alice",
                     password = "AnotherPassword456@",
@@ -71,18 +70,18 @@ class AuthServiceImplTest {
     @Test
     fun `register throws IllegalArgumentException when fields are blank`() {
         assertThrows<IllegalArgumentException> {
-            runBlocking { authService.register("   ", "password", "Name") }
+            run { authService.register("   ", "password", "Name") }
         }
         assertThrows<IllegalArgumentException> {
-            runBlocking { authService.register("alice", "   ", "Name") }
+            run { authService.register("alice", "   ", "Name") }
         }
         assertThrows<IllegalArgumentException> {
-            runBlocking { authService.register("alice", "password", "   ") }
+            run { authService.register("alice", "password", "   ") }
         }
     }
 
     @Test
-    fun `login successfully returns user when credentials match`() = runBlocking {
+    fun `login successfully returns user when credentials match`() = run {
         val registeredUser = authService.register(
             username = "bob",
             password = "MyPassword123@",
@@ -100,7 +99,7 @@ class AuthServiceImplTest {
     @Test
     fun `login throws AppException when user not found`() {
         val exception = assertThrows<AppException> {
-            runBlocking {
+            run {
                 authService.login(
                     username = "non_existent_user",
                     password = "SomePassword123@"
@@ -112,7 +111,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    fun `login throws AppException when password does not match`() = runBlocking {
+    fun `login throws AppException when password does not match`() = run {
         authService.register(
             username = "charlie",
             password = "CorrectPassword123@",
@@ -120,7 +119,7 @@ class AuthServiceImplTest {
         )
 
         val exception = assertThrows<AppException> {
-            runBlocking {
+            run {
                 authService.login(
                     username = "charlie",
                     password = "WrongPassword999@"
@@ -134,10 +133,10 @@ class AuthServiceImplTest {
     @Test
     fun `login throws IllegalArgumentException when credentials are blank`() {
         assertThrows<IllegalArgumentException> {
-            runBlocking { authService.login("   ", "password") }
+            run { authService.login("   ", "password") }
         }
         assertThrows<IllegalArgumentException> {
-            runBlocking { authService.login("username", "   ") }
+            run { authService.login("username", "   ") }
         }
     }
 
@@ -151,15 +150,15 @@ class AuthServiceImplTest {
     private class FakeUserRepository : UserRepository {
         private val users = mutableListOf<User>()
 
-        override suspend fun findById(id: Uuid): User? = users.find { it.id == id }
+        override fun findById(id: Uuid): User? = users.find { it.id == id }
 
-        override suspend fun findByUsername(username: String): User? =
+        override fun findByUsername(username: String): User? =
             users.find { it.username.equals(username, ignoreCase = true) }
 
-        override suspend fun existsByUsername(username: String): Boolean =
+        override fun existsByUsername(username: String): Boolean =
             users.any { it.username.equals(username, ignoreCase = true) }
 
-        override suspend fun create(username: String, passwordHash: String, fullName: String): User {
+        override fun create(username: String, passwordHash: String, fullName: String): User {
             val user = User(
                 id = Uuid.generateV7(),
                 username = username,
@@ -171,7 +170,7 @@ class AuthServiceImplTest {
             return user
         }
 
-        override suspend fun update(user: User): Boolean {
+        override fun update(user: User): Boolean {
             val index = users.indexOfFirst { it.id == user.id }
             return if (index != -1) {
                 users[index] = user
@@ -179,6 +178,6 @@ class AuthServiceImplTest {
             } else false
         }
 
-        override suspend fun delete(id: Uuid): Boolean = users.removeIf { it.id == id }
+        override fun delete(id: Uuid): Boolean = users.removeIf { it.id == id }
     }
 }

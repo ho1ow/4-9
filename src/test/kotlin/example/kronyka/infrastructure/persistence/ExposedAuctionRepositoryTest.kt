@@ -8,7 +8,6 @@ import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -66,7 +65,7 @@ class ExposedAuctionRepositoryTest {
     }
 
     @Test
-    fun `registered user can be an auction seller`() = runBlocking {
+    fun `registered user can be an auction seller`() = run {
         val user = userRepository.create(Uuid.generateV7().toString(), "test-hash", "Seller")
         val persistedUser = userRepository.findById(user.id).shouldNotBeNull()
         persistedUser.id shouldBe user.id

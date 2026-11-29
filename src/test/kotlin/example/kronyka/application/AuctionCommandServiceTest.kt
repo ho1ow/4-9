@@ -1,6 +1,7 @@
 package example.kronyka.application
 
 import example.kronyka.application.auction.AuctionCommandService
+import example.kronyka.application.auction.DefaultDutchPurchaseProcessor
 import example.kronyka.domain.model.DutchPurchaseConflictException
 import example.kronyka.domain.model.InvalidAuctionStateException
 import example.kronyka.domain.port.DutchPurchaseGate
@@ -23,6 +24,7 @@ class AuctionCommandServiceTest {
 
     private fun service() = AuctionCommandService(
         mockk<AuctionService>(), mockk<VickreyAuctionService>(), dutch, gate,
+        DefaultDutchPurchaseProcessor(dutch, emptyProvider(), emptyProvider()),
         emptyProvider(), emptyProvider(), emptyProvider(),
     )
 

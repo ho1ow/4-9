@@ -2,13 +2,16 @@ package example.kronyka.application.auction
 
 import example.kronyka.domain.event.AuctionCancelled
 import example.kronyka.domain.event.AuctionEvent
-import example.kronyka.domain.event.AuctionSold
 import example.kronyka.domain.model.Auction
 import example.kronyka.domain.model.DutchAuction
 import example.kronyka.domain.model.DutchPurchaseConflictException
 import example.kronyka.domain.model.VickreyAuction
 import example.kronyka.domain.model.VickreyBid
 import example.kronyka.domain.port.DutchPurchaseGate
+import example.kronyka.domain.port.DutchPurchaseOutcome
+import example.kronyka.domain.port.DutchPurchaseProcessor
+import example.kronyka.domain.port.DutchPurchaseQueue
+import example.kronyka.domain.port.DutchPurchaseRequest
 import example.kronyka.domain.repository.OutboxRepository
 import example.kronyka.domain.service.AuctionService
 import example.kronyka.domain.service.DutchAuctionService
@@ -17,9 +20,7 @@ import example.kronyka.infrastructure.observability.MetricNames
 import io.micrometer.core.instrument.MeterRegistry
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.stereotype.Service
-import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.annotation.Transactional
-import org.springframework.transaction.support.TransactionTemplate
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -36,11 +37,11 @@ class AuctionCommandService(
     private val vickreyAuctionService: VickreyAuctionService,
     private val dutchAuctionService: DutchAuctionService,
     private val purchaseGate: DutchPurchaseGate,
+    private val processor: DutchPurchaseProcessor,
+    private val queue: ObjectProvider<DutchPurchaseQueue>,
     private val outbox: ObjectProvider<OutboxRepository>,
     private val meterRegistry: ObjectProvider<MeterRegistry>,
-    transactionManager: ObjectProvider<PlatformTransactionManager>,
 ) {
-    private val tx: TransactionTemplate? = transactionManager.ifAvailable?.let(::TransactionTemplate)
 
     @Transactional
     fun createVickreyAuction(
@@ -77,11 +78,16 @@ class AuctionCommandService(
         vickreyAuctionService.revealBid(auctionId, bidderId, actualBid, secretSalt)
 
     /**
-     * A9 + C5. With the gate active: validate (cached read) -> gate -> one conditional UPDATE.
-     * Losers are rejected by the gate without a database transaction.
-     * With the default open gate this is exactly the Phase 1 path (one transaction).
+     * Dutch buy-now. Three interchangeable paths, selected by toggles (measured against each other):
+     * - `dutch-queue` (C5 option 2): queued, processed one at a time per instance;
+     * - `dutch-gate` (C5): validate (cached read) -> Redis SET NX -> one conditional UPDATE;
+     *   losers are rejected without a database transaction;
+     * - neither: the Phase 1 path (one transaction per request).
      */
-    fun buyDutch(auctionId: Uuid, buyerId: Uuid, maxPrice: Long? = null): DutchAuction {
+    fun buyDutch(auctionId: Uuid, buyerId: Uuid, maxPrice: Long? = null): DutchPurchaseOutcome.Sold {
+        val request = DutchPurchaseRequest(auctionId, buyerId, maxPrice)
+        queue.ifAvailable?.let { return it.submit(request).orThrow() }
+
         if (purchaseGate.active) {
             dutchAuctionService.checkCanBuy(auctionId, buyerId)
             if (!purchaseGate.tryAcquire(auctionId, buyerId)) {
@@ -89,23 +95,16 @@ class AuctionCommandService(
                 throw DutchPurchaseConflictException("Dutch auction has already been sold")
             }
         }
-        try {
-            val sold = inTransaction {
-                dutchAuctionService.buyNow(auctionId = auctionId, buyerId = buyerId, maxPrice = maxPrice)
-                    .also { append(AuctionSold(it.id, buyerId, it.finalPrice ?: 0, Clock.System.now())) }
-            }
+        val outcome = processor.process(request)
+        if (outcome is DutchPurchaseOutcome.Sold) {
             purchaseGate.markSold(auctionId)
-            return sold
-        } catch (ex: RuntimeException) {
+        } else if ((outcome as DutchPurchaseOutcome.Failed).kind != DutchPurchaseOutcome.Kind.CONFLICT) {
             // Conflict = sold (or modified) in the database: keep the gate closed. Anything else
             // (window closed, max_price, not found) must not block other buyers.
-            if (ex !is DutchPurchaseConflictException) purchaseGate.release(auctionId)
-            throw ex
+            purchaseGate.release(auctionId)
         }
+        return outcome.orThrow()
     }
-
-    private fun <T : Any> inTransaction(block: () -> T): T =
-        tx?.execute { block() } ?: block()
 
     private fun append(event: AuctionEvent) {
         outbox.ifAvailable?.append(event)

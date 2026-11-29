@@ -2,6 +2,7 @@ package example.kronyka.presentation.controller
 
 import example.kronyka.application.auction.AuctionCommandService
 import example.kronyka.application.auction.AuctionQueryService
+import example.kronyka.application.auction.DefaultDutchPurchaseProcessor
 import example.kronyka.infrastructure.redis.DutchGateConfig
 
 import com.ninjasquad.springmockk.MockkBean
@@ -44,7 +45,8 @@ import kotlin.uuid.Uuid
     SecurityConfig::class,
     AuctionCommandService::class,
     AuctionQueryService::class,
-    DutchGateConfig::class
+    DutchGateConfig::class,
+    DefaultDutchPurchaseProcessor::class
 )
 class DutchAuctionControllerTest {
 

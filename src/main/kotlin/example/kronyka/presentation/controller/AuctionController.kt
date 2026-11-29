@@ -142,5 +142,7 @@ class AuctionController(
         buyerId: Uuid,
         maxPrice: Long?,
     ): ApiResponse<DutchBuyResponse> =
-        ApiResponse.success(commands.buyDutch(auctionId = id, buyerId = buyerId, maxPrice = maxPrice).toDutchBuyResponse())
+        commands.buyDutch(auctionId = id, buyerId = buyerId, maxPrice = maxPrice).let {
+            ApiResponse.success(DutchBuyResponse(auctionId = it.auctionId, winnerId = it.winnerId, finalPrice = it.finalPrice, status = "SOLD"))
+        }
 }

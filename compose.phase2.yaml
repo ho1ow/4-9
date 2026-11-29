@@ -29,6 +29,7 @@ x-app-env: &app-env
   KRONYKA_FEATURE_SETTLE_SKIP_LOCKED: ${KRONYKA_FEATURE_SETTLE_SKIP_LOCKED:-true}
   KRONYKA_FEATURE_BULKHEAD: ${KRONYKA_FEATURE_BULKHEAD:-true}
   KRONYKA_FEATURE_DUTCH_GATE: ${KRONYKA_FEATURE_DUTCH_GATE:-true}
+  KRONYKA_FEATURE_DUTCH_QUEUE: ${KRONYKA_FEATURE_DUTCH_QUEUE:-false}   # C5 option 2 (overrides the gate)
   KRONYKA_FEATURE_CIRCUIT_BREAKER: ${KRONYKA_FEATURE_CIRCUIT_BREAKER:-true}
   KRONYKA_FEATURE_READ_REPLICA: ${KRONYKA_FEATURE_READ_REPLICA:-true}
 
@@ -121,6 +122,33 @@ services:
       app2:
         condition: service_healthy
 
+  # B9: WAF (ModSecurity v3 + OWASP CRS 4, paranoia 1, anomaly threshold 5) in front of the gateway.
+  #   client -> waf:${WAF_PORT:-8001} -> gateway (rate limit, LB) -> app x2
+  # The gateway trusts X-Forwarded-For only from this container's fixed address (no spoofing).
+  waf:
+    image: owasp/modsecurity-crs:nginx-alpine@sha256:0ae0452d13554fa5f6e2b3701a0270a49c90e3d85d5af6950ea4ab4927fdefd1
+    container_name: kronyka-waf
+    environment:
+      BACKEND: http://gateway:80
+      PORT: "8080"
+      SERVER_NAME: kronyka
+      PARANOIA: "1"
+      BLOCKING_PARANOIA: "1"
+      ANOMALY_INBOUND: "5"
+      ANOMALY_OUTBOUND: "4"
+      ALLOWED_METHODS: "GET HEAD POST OPTIONS DELETE"
+      MODSEC_REQ_BODY_LIMIT: "16384"
+      MODSEC_REQ_BODY_NOFILES_LIMIT: "16384"
+      MODSEC_RULE_ENGINE: "${WAF_RULE_ENGINE:-on}"   # "DetectionOnly" to measure false positives without blocking
+    ports:
+      - "${WAF_PORT:-8001}:8080"
+    networks:
+      default:
+        ipv4_address: 172.28.0.250
+    depends_on:
+      gateway:
+        condition: service_healthy
+
   postgres-exporter:
     image: prometheuscommunity/postgres-exporter:v0.17.1
     container_name: kronyka-postgres-exporter
@@ -165,3 +193,9 @@ services:
 
 volumes:
   pgdata-replica:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

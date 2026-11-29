@@ -26,6 +26,8 @@ data class FeatureFlags(
     val bulkhead: Toggle = Toggle(),
     /** C5: Redis fast-fail gate for Dutch buy-now. */
     val dutchGate: Toggle = Toggle(),
+    /** C5 option 2: Redis Streams queue for Dutch buy-now (takes precedence over the gate). */
+    val dutchQueue: Toggle = Toggle(),
     /** C6: circuit breaker around Redis calls. */
     val circuitBreaker: Toggle = Toggle(),
     /** A10 + C10: route read-only transactions (list/detail) to the streaming replica. */
@@ -42,6 +44,7 @@ object FeatureFlagKeys {
     const val SETTLE_SKIP_LOCKED = "kronyka.feature.settle-skip-locked.enabled"
     const val BULKHEAD = "kronyka.feature.bulkhead.enabled"
     const val DUTCH_GATE = "kronyka.feature.dutch-gate.enabled"
+    const val DUTCH_QUEUE = "kronyka.feature.dutch-queue.enabled"
     const val CIRCUIT_BREAKER = "kronyka.feature.circuit-breaker.enabled"
     const val READ_REPLICA = "kronyka.feature.read-replica.enabled"
 }

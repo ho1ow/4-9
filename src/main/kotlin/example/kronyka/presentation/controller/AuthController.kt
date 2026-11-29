@@ -14,7 +14,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
-import kotlinx.coroutines.runBlocking
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -80,7 +79,7 @@ class AuthController(
     @PostMapping("/register")
     fun register(
         @Valid @RequestBody request: RegisterRequest
-    ): ResponseEntity<ApiResponse<RegisterResponse>> = runBlocking {
+    ): ResponseEntity<ApiResponse<RegisterResponse>> = run {
         val user = authService.register(
             username = request.username!!,
             password = request.password!!,
@@ -146,7 +145,7 @@ class AuthController(
     @PostMapping("/login")
     fun login(
         @Valid @RequestBody request: LoginRequest
-    ): ResponseEntity<ApiResponse<LoginResponse>> = runBlocking {
+    ): ResponseEntity<ApiResponse<LoginResponse>> = run {
         val user = authService.login(
             username = request.username!!,
             password = request.password!!
@@ -217,7 +216,7 @@ class AuthController(
     @GetMapping("/me")
     fun getCurrentUser(
         @AuthenticationPrincipal userId: Uuid
-    ): ResponseEntity<ApiResponse<UserProfileResponse>> = runBlocking {
+    ): ResponseEntity<ApiResponse<UserProfileResponse>> = run {
         val user = userRepository.findById(userId)
             ?: throw AppException(ErrorCode.USER_NOT_FOUND, "User not found")
 

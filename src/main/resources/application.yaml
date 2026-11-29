@@ -60,6 +60,7 @@ kronyka.feature:
   settle-skip-locked.enabled: ${KRONYKA_FEATURE_SETTLE_SKIP_LOCKED:false}
   bulkhead.enabled: ${KRONYKA_FEATURE_BULKHEAD:false}
   dutch-gate.enabled: ${KRONYKA_FEATURE_DUTCH_GATE:false}
+  dutch-queue.enabled: ${KRONYKA_FEATURE_DUTCH_QUEUE:false}
   circuit-breaker.enabled: ${KRONYKA_FEATURE_CIRCUIT_BREAKER:false}
   read-replica.enabled: ${KRONYKA_FEATURE_READ_REPLICA:false}
 

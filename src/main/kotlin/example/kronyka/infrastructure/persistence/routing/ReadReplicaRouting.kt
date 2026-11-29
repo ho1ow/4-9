@@ -25,7 +25,7 @@ import javax.sql.DataSource
  * Read/write split. Owners: A (routing rules, task A10) and C (replica in compose, task C10).
  *
  * Rule: a Spring transaction marked `@Transactional(readOnly = true)` goes to the replica;
- * everything else (writes, `newSuspendedTransaction` in auth, no transaction) goes to the primary.
+ * everything else (writes, auth repository transactions, no transaction) goes to the primary.
  *
  * What reads the replica: `AuctionQueryService.list/listAfter/detail` (read-only use cases).
  * What stays on the primary: Dutch price (`AuctionQueryService.dutchPrice`), buy-now, commit,

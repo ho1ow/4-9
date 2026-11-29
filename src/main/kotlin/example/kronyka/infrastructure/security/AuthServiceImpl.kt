@@ -17,7 +17,7 @@ class AuthServiceImpl(
     /** V5: a real BCrypt hash, so unknown users cost the same time as wrong passwords. */
     private val dummyHash: String by lazy { passwordEncoder.encode("timing-equalizer-not-a-password") ?: "" }
 
-    override suspend fun register(username: String, password: String, fullName: String): User {
+    override fun register(username: String, password: String, fullName: String): User {
         // V18: usernames are case-insensitive ("Alice" and "alice" are the same account).
         val trimmedUsername = username.trim().lowercase()
         val trimmedFullName = fullName.trim()
@@ -40,7 +40,7 @@ class AuthServiceImpl(
         )
     }
 
-    override suspend fun login(username: String, password: String): User {
+    override fun login(username: String, password: String): User {
         val trimmedUsername = username.trim().lowercase()
 
         require(trimmedUsername.isNotBlank()) { "Username cannot be blank" }

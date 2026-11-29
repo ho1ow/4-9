@@ -2,6 +2,7 @@ package example.kronyka.presentation.controller
 
 import example.kronyka.application.auction.AuctionCommandService
 import example.kronyka.application.auction.AuctionQueryService
+import example.kronyka.application.auction.DefaultDutchPurchaseProcessor
 import example.kronyka.infrastructure.redis.DutchGateConfig
 
 import example.kronyka.domain.service.DutchAuctionService
@@ -48,7 +49,7 @@ import kotlin.uuid.Uuid
 @AutoConfigureRestTestClient
 @Import(
     GlobalExceptionHandler::class, WebConfig::class, SecurityConfig::class, JwtTokenProvider::class,
-    AuctionCommandService::class, AuctionQueryService::class, DutchGateConfig::class
+    AuctionCommandService::class, AuctionQueryService::class, DutchGateConfig::class, DefaultDutchPurchaseProcessor::class
 )
 class AuctionControllerTest {
 

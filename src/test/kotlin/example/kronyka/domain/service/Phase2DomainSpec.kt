@@ -99,4 +99,17 @@ class Phase2DomainSpec : FunSpec({
         decoded.createdAt.toEpochMilliseconds() shouldBe cursor.createdAt.toEpochMilliseconds()
         shouldThrow<IllegalArgumentException> { AuctionCursor.decode("nope") }
     }
+
+    test("C5: purchase outcomes survive the queue round-trip as the same domain exceptions") {
+        val conflict = example.kronyka.domain.port.DutchPurchaseOutcome.of(
+            example.kronyka.domain.model.DutchPurchaseConflictException("sold")
+        )
+        shouldThrow<example.kronyka.domain.model.DutchPurchaseConflictException> { conflict.orThrow() }
+        val price = example.kronyka.domain.port.DutchPurchaseOutcome.of(DutchPriceChangedException("too high"))
+        shouldThrow<DutchPriceChangedException> { price.orThrow() }
+        val state = example.kronyka.domain.port.DutchPurchaseOutcome.of(
+            example.kronyka.domain.model.InvalidAuctionStateException("Seller cannot buy their own auction")
+        )
+        shouldThrow<example.kronyka.domain.model.InvalidAuctionStateException> { state.orThrow() }
+    }
 })

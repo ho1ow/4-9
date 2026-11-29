@@ -11,9 +11,9 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
-import org.jetbrains.exposed.v1.jdbc.transactions.experimental.newSuspendedTransaction
 import org.jetbrains.exposed.v1.jdbc.update
 import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Transactional
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
@@ -21,19 +21,22 @@ import kotlin.uuid.Uuid
 @OptIn(kotlin.uuid.ExperimentalUuidApi::class)
 class ExposedUserRepository : UserRepository {
 
-    override suspend fun findById(id: Uuid): User? = newSuspendedTransaction {
+    @Transactional
+    override fun findById(id: Uuid): User? = run {
         UserTable.selectAll().where { UserTable.id eq id }
             .singleOrNull()
             ?.toDomain()
     }
 
-    override suspend fun findByUsername(username: String): User? = newSuspendedTransaction {
+    @Transactional
+    override fun findByUsername(username: String): User? = run {
         UserTable.selectAll().where { UserTable.username eq username }
             .singleOrNull()
             ?.toDomain()
     }
 
-    override suspend fun existsByUsername(username: String): Boolean = newSuspendedTransaction {
+    @Transactional
+    override fun existsByUsername(username: String): Boolean = run {
         !UserTable.selectAll().where { UserTable.username eq username }.empty()
     }
 
@@ -41,7 +44,8 @@ class ExposedUserRepository : UserRepository {
      * A2 (fixes C4): the unique index is the real guard against concurrent registrations.
      * A duplicate is reported as 409 USER_ALREADY_EXISTS instead of leaking the SQL error.
      */
-    override suspend fun create(username: String, passwordHash: String, fullName: String): User =
+    @Transactional
+    override fun create(username: String, passwordHash: String, fullName: String): User =
         try {
             insertUser(username, passwordHash, fullName)
         } catch (ex: Exception) {
@@ -52,7 +56,7 @@ class ExposedUserRepository : UserRepository {
     private fun isUniqueViolation(ex: Throwable): Boolean =
         generateSequence(ex) { it.cause }.take(10).filterIsInstance<java.sql.SQLException>().any { it.sqlState == "23505" }
 
-    private suspend fun insertUser(username: String, passwordHash: String, fullName: String): User = newSuspendedTransaction {
+    private fun insertUser(username: String, passwordHash: String, fullName: String): User = run {
         val id = Uuid.generateV7()
         val now = Clock.System.now()
         UserTable.insert {
@@ -72,7 +76,8 @@ class ExposedUserRepository : UserRepository {
         )
     }
 
-    override suspend fun update(user: User): Boolean = newSuspendedTransaction {
+    @Transactional
+    override fun update(user: User): Boolean = run {
         UserTable.update({ UserTable.id eq user.id }) {
             it[UserTable.username] = user.username
             it[UserTable.passwordHash] = user.passwordHash
@@ -80,7 +85,8 @@ class ExposedUserRepository : UserRepository {
         } > 0
     }
 
-    override suspend fun delete(id: Uuid): Boolean = newSuspendedTransaction {
+    @Transactional
+    override fun delete(id: Uuid): Boolean = run {
         UserTable.deleteWhere { UserTable.id eq id } > 0
     }
 
@@ -92,4 +98,3 @@ class ExposedUserRepository : UserRepository {
         createdAt = this[UserTable.createdAt]
     )
 }
-
