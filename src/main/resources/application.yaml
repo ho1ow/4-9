@@ -27,6 +27,16 @@ kronyka:
       fixed-delay-ms: ${KRONYKA_AUCTION_SETTLEMENT_FIXED_DELAY_MS:5000}
       batch-size: ${KRONYKA_AUCTION_SETTLEMENT_BATCH_SIZE:50}
 
+# Phase 2 feature toggles (see docs/phase2/STRUCTURE.md). false = Phase 1 behaviour.
+kronyka.feature:
+  keyset.enabled: ${KRONYKA_FEATURE_KEYSET:false}
+  cache.enabled: ${KRONYKA_FEATURE_CACHE:false}
+  outbox.enabled: ${KRONYKA_FEATURE_OUTBOX:false}
+  settle-skip-locked.enabled: ${KRONYKA_FEATURE_SETTLE_SKIP_LOCKED:false}
+  bulkhead.enabled: ${KRONYKA_FEATURE_BULKHEAD:false}
+  dutch-gate.enabled: ${KRONYKA_FEATURE_DUTCH_GATE:false}
+  circuit-breaker.enabled: ${KRONYKA_FEATURE_CIRCUIT_BREAKER:false}
+
 management:
   endpoints:
     web:

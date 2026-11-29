@@ -1,0 +1,9 @@
+# Owner: C (task C7). Requires micrometer-registry-prometheus and
+# management.endpoints.web.exposure.include=health,info,prometheus (internal network only).
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: kronyka
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["app:8080"]   # TODO(C7): add app2:8080 when the second instance is enabled

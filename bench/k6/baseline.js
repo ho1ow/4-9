@@ -1,0 +1,132 @@
+// Kronyka Phase-1 baseline scenarios (open model). Local proxy of task C1.
+// k6 run -e SCEN=read -e RATE=500 k6_baseline.js
+//   SCEN = read | login | mixed_auth | dutch_flash | commit
+import http from 'k6/http';
+import crypto from 'k6/crypto';
+import { check } from 'k6';
+import { Trend, Counter } from 'k6/metrics';
+
+const BASE = __ENV.BASE_URL || 'http://localhost:8888/api';
+const SCEN = __ENV.SCEN || 'read';
+const RATE = parseInt(__ENV.RATE || '200');
+const DUR = __ENV.DURATION || '30s';
+const USERS = parseInt(__ENV.USERS || '200');
+const JSONH = { headers: { 'Content-Type': 'application/json' } };
+
+const readRt = new Trend('read_rt', true);
+const listRt = new Trend('list_rt', true);
+const detailRt = new Trend('detail_rt', true);
+const priceRt = new Trend('price_rt', true);
+const loginRt = new Trend('login_rt', true);
+const buyRt = new Trend('buy_rt', true);
+const commitRt = new Trend('commit_rt', true);
+const buyStatus = new Counter('buy_status');
+const buy200 = new Counter('buy_200');
+const buy409 = new Counter('buy_409');
+const buyOther = new Counter('buy_other');
+
+const readScenario = (rate) => ({
+  executor: 'constant-arrival-rate', exec: 'read', rate, timeUnit: '1s', duration: DUR,
+  preAllocatedVUs: 200, maxVUs: 2000,
+});
+
+const scenarios = {
+  read: { read: readScenario(RATE) },
+  login: {
+    login: { executor: 'constant-arrival-rate', exec: 'login', rate: RATE, timeUnit: '1s', duration: DUR, preAllocatedVUs: 200, maxVUs: 2000 },
+  },
+  mixed_auth: {
+    read: readScenario(300),
+    login: { executor: 'constant-arrival-rate', exec: 'login', rate: RATE, timeUnit: '1s', duration: DUR, preAllocatedVUs: 200, maxVUs: 2000 },
+  },
+  dutch_flash: {
+    read: readScenario(300),
+    flash: { executor: 'per-vu-iterations', exec: 'flash', vus: USERS, iterations: 1, startTime: '10s', maxDuration: '30s' },
+  },
+  commit: {
+    commit: { executor: 'constant-arrival-rate', exec: 'commit', rate: RATE, timeUnit: '1s', duration: DUR, preAllocatedVUs: 200, maxVUs: 2000 },
+  },
+};
+
+export const options = {
+  scenarios: scenarios[SCEN],
+  setupTimeout: '300s',
+  summaryTrendStats: ['avg', 'med', 'p(95)', 'p(99)', 'max'],
+  thresholds: {}, // reporting only
+};
+
+function iso(ms) { return new Date(ms).toISOString(); }
+
+export function setup() {
+  const stamp = Date.now();
+  // users + tokens (parallel batches of 50)
+  const users = [];
+  for (let i = 0; i < USERS; i += 50) {
+    const regs = [];
+    for (let j = i; j < Math.min(i + 50, USERS); j++) {
+      const u = `bench_${stamp}_${j}`;
+      users.push(u);
+      regs.push(['POST', `${BASE}/auth/register`, JSON.stringify({ username: u, password: 'Passw0rd!', full_name: u }), JSONH]);
+    }
+    http.batch(regs);
+  }
+  const tokens = [];
+  for (let i = 0; i < users.length; i += 50) {
+    const logins = users.slice(i, i + 50).map((u) => ['POST', `${BASE}/auth/login`, JSON.stringify({ username: u, password: 'Passw0rd!' }), JSONH]);
+    http.batch(logins).forEach((r) => tokens.push(r.json('result.access_token')));
+  }
+  const seller = tokens[0];
+  const auth = (t) => ({ headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` } });
+  // ids for detail/price reads
+  const list = http.get(`${BASE}/auctions?page=0&size=100`).json('result.items') || [];
+  const ids = list.map((a) => a.auction_id);
+  const dutchIds = (http.get(`${BASE}/auctions?type=DUTCH&page=0&size=100`).json('result.items') || []).map((a) => a.auction_id);
+  let flashId = null, vickId = null;
+  if (SCEN === 'dutch_flash') {
+    flashId = http.post(`${BASE}/auctions/dutch`, JSON.stringify({
+      title: 'FLASH', start_price: 1000000, floor_price: 1000, step_decrement: 1000, step_interval_seconds: 60,
+      start_time: iso(Date.now() - 1000), end_time: iso(Date.now() + 3600e3),
+    }), auth(seller)).json('result.auction_id');
+  }
+  if (SCEN === 'commit') {
+    vickId = http.post(`${BASE}/auctions`, JSON.stringify({
+      title: 'BURST', reserve_price: 100, start_time: iso(Date.now() - 1000),
+      commit_end_time: iso(Date.now() + 3600e3), reveal_end_time: iso(Date.now() + 7200e3),
+    }), auth(seller)).json('result.auction_id');
+  }
+  return { users, tokens, ids, dutchIds, flashId, vickId };
+}
+
+export function read(d) {
+  const x = Math.random();
+  let r;
+  if (x < 0.7) r = http.get(`${BASE}/auctions?page=${Math.floor(Math.random() * 10)}&size=20`, { tags: { name: 'list' } });
+  else if (x < 0.9) r = http.get(`${BASE}/auctions/${d.ids[Math.floor(Math.random() * d.ids.length)]}`, { tags: { name: 'detail' } });
+  else r = http.get(`${BASE}/auctions/${d.dutchIds[Math.floor(Math.random() * d.dutchIds.length)]}/price`, { tags: { name: 'price' } });
+  readRt.add(r.timings.duration);
+  (x < 0.7 ? listRt : x < 0.9 ? detailRt : priceRt).add(r.timings.duration);
+  check(r, { 'read 200': (res) => res.status === 200 });
+}
+
+export function login(d) {
+  const i = Math.floor(Math.random() * d.users.length);
+  const r = http.post(`${BASE}/auth/login`, JSON.stringify({ username: d.users[i], password: 'Passw0rd!' }), JSONH);
+  loginRt.add(r.timings.duration);
+  check(r, { 'login 200': (res) => res.status === 200 });
+}
+
+export function flash(d) {
+  const t = d.tokens[(__VU % (d.tokens.length - 1)) + 1]; // never the seller
+  const r = http.post(`${BASE}/auctions/${d.flashId}/buy-dutch`, null, { headers: { Authorization: `Bearer ${t}` } });
+  buyRt.add(r.timings.duration);
+  if (r.status === 200) buy200.add(1); else if (r.status === 409) buy409.add(1); else buyOther.add(1);
+}
+
+export function commit(d) {
+  const t = d.tokens[(Math.floor(Math.random() * (d.tokens.length - 1))) + 1];
+  const h = crypto.sha256(`500_salt${Math.random()}`, 'hex');
+  const r = http.post(`${BASE}/auctions/${d.vickId}/commit`, JSON.stringify({ blind_hash: h, lockup_deposit: 500 }),
+    { headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` } });
+  commitRt.add(r.timings.duration);
+  check(r, { 'commit 201': (res) => res.status === 201 });
+}

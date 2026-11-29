@@ -1,0 +1,68 @@
+# Phase 2 overlay (owner: C, task C4). Base services come from compose.yaml.
+#   docker compose -f compose.yaml -f compose.phase2.yaml up -d --build
+# Gateway: http://localhost:${GATEWAY_PORT:-8000}  Grafana: http://localhost:${GRAFANA_PORT:-3000}
+
+services:
+  redis:
+    image: redis:8-alpine
+    container_name: kronyka-redis
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  app:
+    environment:
+      # Toggles under test (false = Phase 1 behaviour). See docs/phase2/STRUCTURE.md.
+      KRONYKA_FEATURE_KEYSET: ${KRONYKA_FEATURE_KEYSET:-false}
+      KRONYKA_FEATURE_CACHE: ${KRONYKA_FEATURE_CACHE:-false}
+      KRONYKA_FEATURE_OUTBOX: ${KRONYKA_FEATURE_OUTBOX:-false}
+      KRONYKA_FEATURE_SETTLE_SKIP_LOCKED: ${KRONYKA_FEATURE_SETTLE_SKIP_LOCKED:-false}
+      KRONYKA_FEATURE_BULKHEAD: ${KRONYKA_FEATURE_BULKHEAD:-false}
+      KRONYKA_FEATURE_DUTCH_GATE: ${KRONYKA_FEATURE_DUTCH_GATE:-false}
+      KRONYKA_FEATURE_CIRCUIT_BREAKER: ${KRONYKA_FEATURE_CIRCUIT_BREAKER:-false}
+      SPRING_DATA_REDIS_HOST: redis
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # TODO(C4): second instance, enable only after A8 (SKIP LOCKED settlement) is merged.
+  # app2:
+  #   extends: { file: compose.yaml, service: app }
+  #   container_name: kronyka-app-2
+  #   ports: !reset []
+
+  gateway:
+    image: nginx:1.29-alpine
+    container_name: kronyka-gateway
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./gateway/proxy_common.conf:/etc/nginx/proxy_common.conf:ro
+    ports:
+      - "${GATEWAY_PORT:-8000}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: kronyka-prometheus
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    container_name: kronyka-grafana
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    depends_on: [prometheus]
+
+# TODO(C4/V10): stop publishing the postgres port in compose.yaml once nobody needs local psql.
