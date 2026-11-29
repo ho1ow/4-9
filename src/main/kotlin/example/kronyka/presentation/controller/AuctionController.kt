@@ -7,6 +7,10 @@ import example.kronyka.domain.model.AuctionStatus
 import example.kronyka.domain.model.AuctionType
 import example.kronyka.presentation.dto.*
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.http.CacheControl
+import org.springframework.http.ResponseEntity
+import java.util.concurrent.TimeUnit
+import kotlin.time.Clock
 import org.springframework.web.bind.annotation.RestController
 import kotlin.uuid.Uuid
 
@@ -134,8 +138,32 @@ class AuctionController(
         )
     }
 
-    override fun getDutchPrice(id: Uuid): ApiResponse<DutchPriceResponse> =
-        ApiResponse.success(DutchPriceResponse(auctionId = id, currentPrice = queries.dutchPrice(id)))
+    /**
+     * Same answer for everybody until the next price step, so it is cacheable by the gateway
+     * (proxy_cache + lock collapses identical requests) and by browsers/CDNs:
+     * max-age = seconds until the next change, capped at [PRICE_MAX_AGE_SECONDS] so a SOLD/CANCELLED
+     * status is never served stale for longer than that. Real-time clients use the SSE stream.
+     */
+    override fun getDutchPrice(id: Uuid): ResponseEntity<ApiResponse<DutchPriceResponse>> {
+        val quote = queries.dutchPrice(id)
+        val now = Clock.System.now()
+        val untilChange = quote.nextChangeAt?.let { (it - now).inWholeSeconds } ?: PRICE_MAX_AGE_SECONDS
+        val maxAge = untilChange.coerceIn(1, PRICE_MAX_AGE_SECONDS)
+        return ResponseEntity.ok()
+            .cacheControl(CacheControl.maxAge(maxAge, TimeUnit.SECONDS).cachePublic())
+            .body(
+                ApiResponse.success(
+                    DutchPriceResponse(
+                        auctionId = id, currentPrice = quote.price,
+                        nextChangeAt = quote.nextChangeAt, status = quote.status.name,
+                    )
+                )
+            )
+    }
+
+    private companion object {
+        const val PRICE_MAX_AGE_SECONDS = 10L
+    }
 
     override fun buyDutchAuction(
         id: Uuid,

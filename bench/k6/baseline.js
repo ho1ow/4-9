@@ -46,6 +46,9 @@ const scenarios = {
     read: readScenario(300),
     flash: { executor: 'per-vu-iterations', exec: 'flash', vus: USERS, iterations: 1, startTime: '10s', maxDuration: '30s' },
   },
+  price: {
+    price: { executor: 'constant-arrival-rate', exec: 'pricePoll', rate: RATE, timeUnit: '1s', duration: DUR, preAllocatedVUs: 200, maxVUs: 2000 },
+  },
   flash_only: {
     flash: { executor: 'per-vu-iterations', exec: 'flash', vus: USERS, iterations: 1, startTime: '2s', maxDuration: '30s' },
   },
@@ -147,4 +150,12 @@ export function commit(d) {
     { headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` } });
   commitRt.add(r.timings.duration);
   check(r, { 'commit 201': (res) => res.status === 201 });
+}
+
+const pricePollRt = new Trend('price_poll_rt', true);
+export function pricePoll(d) {
+  // Many clients polling the SAME auction (the hot Dutch item): best case for the gateway cache.
+  const r = http.get(`${BASE}/auctions/${d.dutchIds[0]}/price`, { tags: { name: 'price_poll' } });
+  pricePollRt.add(r.timings.duration);
+  check(r, { 'price 200': (res) => res.status === 200 });
 }

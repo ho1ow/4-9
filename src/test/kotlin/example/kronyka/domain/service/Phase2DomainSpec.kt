@@ -18,6 +18,7 @@ import io.kotest.matchers.string.shouldContain
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 class Phase2DomainSpec : FunSpec({
@@ -111,5 +112,24 @@ class Phase2DomainSpec : FunSpec({
             example.kronyka.domain.model.InvalidAuctionStateException("Seller cannot buy their own auction")
         )
         shouldThrow<example.kronyka.domain.model.InvalidAuctionStateException> { state.orThrow() }
+    }
+
+    test("A8: price quote says when the price changes next and stops at the floor") {
+        val calc = DutchPriceCalculator()
+        val start = Clock.System.now() - 90.minutes
+        // 1000 -> -100 every 60 s, floor 700: steps at +60 s, +120 s, +180 s (floor reached)
+        val t0 = start + 30.seconds
+        calc.nextChangeAt(1000, 700, 100, 60, start, start + 2.hours, t0) shouldBe start + 60.seconds
+        calc.nextChangeAt(1000, 700, 100, 60, start, start + 2.hours, start + 200.seconds).shouldBeNull()
+        // next step after the end of the auction: no further change
+        calc.nextChangeAt(1000, 700, 100, 60, start, start + 50.seconds, t0).shouldBeNull()
+    }
+
+    test("A8: quote of an open auction is ACTIVE with a next change time") {
+        val now = Clock.System.now()
+        val a = dutch.createDutchAuction(Uuid.random(), "q", 1_000, 10, 10, 60, now - 1.minutes, now + 1.hours)
+        val quote = dutch.getPriceQuote(a.id)
+        quote.status shouldBe AuctionStatus.ACTIVE
+        quote.nextChangeAt.shouldNotBeNull()
     }
 })

@@ -68,7 +68,7 @@ class SecurityConfig {
             .addFilterBefore(JwtAuthFilter(tokenProvider, entryPoint), UsernamePasswordAuthenticationFilter::class.java)
             .authorizeHttpRequests {
                 it.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
-                it.requestMatchers(HttpMethod.GET, "/api/auctions", "/api/auctions/{id}", "/api/auctions/{id}/price").permitAll()
+                it.requestMatchers(HttpMethod.GET, "/api/auctions", "/api/auctions/{id}", "/api/auctions/{id}/price", "/api/auctions/{id}/price/stream").permitAll()
                 it.requestMatchers(
                     "/scalar",
                     "/scalar/**",

@@ -1168,7 +1168,7 @@ class AuctionControllerTest {
             val auctionId = Uuid.generateV7()
 
             every {
-                dutchAuctionService.getCurrentPrice(
+                dutchAuctionService.getPriceQuote(
                     auctionId = auctionId,
                     now = any<Instant>()
                 )

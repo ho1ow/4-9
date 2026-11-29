@@ -6,7 +6,7 @@ import glob, json, os, re, statistics, sys
 
 RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
 prefix = sys.argv[1] if len(sys.argv) > 1 else ""
-TRENDS = ["read_rt", "list_rt", "detail_rt", "price_rt", "login_rt", "buy_rt", "commit_rt"]
+TRENDS = ["read_rt", "list_rt", "detail_rt", "price_rt", "price_poll_rt", "login_rt", "buy_rt", "commit_rt"]
 
 
 def metric(m, key, field):

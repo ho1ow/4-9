@@ -387,7 +387,14 @@ data class DutchPriceResponse(
 
     @field:Schema(description = "Current effective price in VNĐ", example = "8500000")
     @SerialName("current_price")
-    val currentPrice: Long
+    val currentPrice: Long,
+
+    @field:Schema(description = "When the price drops next (absent when it no longer changes)", example = "2026-10-01T08:05:00Z")
+    @SerialName("next_change_at")
+    val nextChangeAt: Instant? = null,
+
+    @field:Schema(description = "ACTIVE, EXPIRED, SOLD or CANCELLED", example = "ACTIVE")
+    val status: String? = null
 )
 
 @Schema(description = "Instant buy purchase confirmation for a Dutch auction")

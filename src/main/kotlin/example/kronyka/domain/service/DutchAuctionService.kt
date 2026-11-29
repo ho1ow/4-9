@@ -4,6 +4,7 @@ import example.kronyka.domain.model.DutchPurchaseConflictException
 import example.kronyka.domain.model.DutchPriceChangedException
 import example.kronyka.domain.model.AuctionNotFoundException
 import example.kronyka.domain.model.DutchAuction
+import example.kronyka.domain.model.DutchPriceQuote
 import example.kronyka.domain.model.InvalidAuctionStateException
 import example.kronyka.domain.repository.AuctionRepository
 import kotlin.time.Clock
@@ -125,6 +126,20 @@ class DutchAuctionService(
             finalPrice = currentPrice,
             now = now
         ) ?: throw DutchPurchaseConflictException()
+    }
+
+    /** Price + validity window. Status is resolved from time (ACTIVE / EXPIRED) or terminal (SOLD / CANCELLED). */
+    fun getPriceQuote(auctionId: Uuid, now: Instant = Clock.System.now()): DutchPriceQuote {
+        val auction = getDutchAuction(auctionId)
+        val price = priceCalculator.calculatePrice(
+            auction.startPrice, auction.floorPrice, auction.stepDecrement, auction.stepIntervalSeconds,
+            auction.startTime, now
+        )
+        val next = priceCalculator.nextChangeAt(
+            auction.startPrice, auction.floorPrice, auction.stepDecrement, auction.stepIntervalSeconds,
+            auction.startTime, auction.endTime, now
+        )
+        return DutchPriceQuote(auction.id, price, next, auction.resolveStatus(now), auction.endTime)
     }
 
     /** C5/A9: cheap validation before the purchase gate (seller, window, already sold). */

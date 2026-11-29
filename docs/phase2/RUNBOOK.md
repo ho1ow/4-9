@@ -54,3 +54,21 @@ SETUP_URL=http://localhost:8888 python3 -I functional/suite.py http://localhost:
 REPEAT=3 TAG=phase2 BASE_URL=http://localhost:8000/api scripts/run_baseline.sh
 scripts/availability.sh                                                         # kill app2 / redis / replica / primary
 ```
+
+## Operations
+
+| Task | Command |
+|---|---|
+| Deploy a new app build without downtime | `ops/rolling-restart.sh --build` (app, then app2, then gateway/WAF) |
+| Primary database lost | `ops/failover-to-replica.sh` (measured: writes back after ~31 s; API answers 503 meanwhile) |
+| Restore a backup into a scratch DB | `ops/restore-backup.sh [file]` |
+
+Config files are single-file bind mounts: after editing `gateway/*.conf`, `gateway/waf/*` or
+`monitoring/*`, **recreate** the container (`--force-recreate`); `nginx -s reload` keeps reading the old file.
+
+## Dutch price delivery (A8)
+
+| Channel | Behaviour | Measured |
+|---|---|---|
+| `GET /api/auctions/{id}/price` | `Cache-Control: public, max-age=<seconds to next price step, <= 10>`; gateway `proxy_cache` + `proxy_cache_lock` | 30 000 client requests -> 11 reached the app; p95 2 ms -> 0 ms |
+| `GET /api/auctions/{id}/price/stream` (SSE) | events `price` (on change) and `closed` (sold/cancelled/expired); heartbeat 15 s; 20 streams per IP at the gateway | 200 clients: 200/200 saw the price step and the `closed` event |

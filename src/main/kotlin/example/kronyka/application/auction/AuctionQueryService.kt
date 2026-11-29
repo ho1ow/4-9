@@ -5,6 +5,7 @@ import example.kronyka.domain.model.AuctionCursor
 import example.kronyka.domain.model.AuctionPage
 import example.kronyka.domain.model.AuctionStatus
 import example.kronyka.domain.model.AuctionType
+import example.kronyka.domain.model.DutchPriceQuote
 import example.kronyka.domain.model.VickreyAuction
 import example.kronyka.domain.service.AuctionService
 import example.kronyka.domain.service.DutchAuctionService
@@ -43,5 +44,5 @@ class AuctionQueryService(
 
     /** Primary on purpose (A10): never price a purchase from a lagging replica. */
     @Transactional
-    fun dutchPrice(auctionId: Uuid): Long = dutchAuctionService.getCurrentPrice(auctionId)
+    fun dutchPrice(auctionId: Uuid): DutchPriceQuote = dutchAuctionService.getPriceQuote(auctionId)
 }

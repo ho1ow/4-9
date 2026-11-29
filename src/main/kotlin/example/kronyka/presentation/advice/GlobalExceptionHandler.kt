@@ -39,6 +39,12 @@ class GlobalExceptionHandler {
             .header(HttpHeaders.RETRY_AFTER, "1")
             .body(ApiResponse.error(ErrorCode.SERVICE_OVERLOADED, ErrorCode.SERVICE_OVERLOADED.message))
 
+    @ExceptionHandler(example.kronyka.application.auction.StreamCapacityExceededException::class)
+    fun handleStreamCapacity(ex: example.kronyka.application.auction.StreamCapacityExceededException): ResponseEntity<ApiResponse<Unit>> =
+        ResponseEntity.status(ErrorCode.SERVICE_OVERLOADED.httpStatus)
+            .header(HttpHeaders.RETRY_AFTER, "5")
+            .body(ApiResponse.error(ErrorCode.SERVICE_OVERLOADED, "Too many open price streams, poll GET /price instead"))
+
     @ExceptionHandler(AppException::class)
     fun handleAppException(ex: AppException): ResponseEntity<ApiResponse<Unit>> =
         respond(ex.errorCode, ex.message ?: ex.errorCode.message)

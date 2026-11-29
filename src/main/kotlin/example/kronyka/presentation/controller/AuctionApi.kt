@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.*
 import kotlin.uuid.Uuid
@@ -592,7 +593,7 @@ interface AuctionApi {
     fun getDutchPrice(
         @Parameter(description = "Auction unique identifier", example = "0192e2b3-7a20-72c0-8a43-02f5e3ef5499")
         @PathVariable id: Uuid
-    ): ApiResponse<DutchPriceResponse>
+    ): ResponseEntity<ApiResponse<DutchPriceResponse>>
 
     @Operation(
         summary = "[Dutch Engine] Buy a Dutch auction at current price",

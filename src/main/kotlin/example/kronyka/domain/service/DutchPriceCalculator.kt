@@ -1,5 +1,7 @@
 package example.kronyka.domain.service
 
+import kotlin.time.Duration.Companion.seconds
+
 import kotlin.time.Instant
 
 class DutchPriceCalculator {
@@ -48,5 +50,26 @@ class DutchPriceCalculator {
         val discount = steps * stepDecrement
 
         return (startPrice - discount).coerceAtLeast(floorPrice)
+    }
+
+    /**
+     * When the price returned by [calculatePrice] changes next, or null if it never changes again
+     * (floor reached or the auction ends first). Used for HTTP caching and the SSE price stream.
+     */
+    fun nextChangeAt(
+        startPrice: Long,
+        floorPrice: Long,
+        stepDecrement: Long,
+        stepIntervalSeconds: Long,
+        startTime: Instant,
+        endTime: Instant,
+        currentTime: Instant,
+    ): Instant? {
+        val current = calculatePrice(startPrice, floorPrice, stepDecrement, stepIntervalSeconds, startTime, currentTime)
+        if (current <= floorPrice) return null
+        val elapsed = (currentTime - startTime).inWholeSeconds.coerceAtLeast(0)
+        val steps = elapsed / stepIntervalSeconds
+        val next = startTime + ((steps + 1) * stepIntervalSeconds).seconds
+        return next.takeIf { it < endTime }
     }
 }
