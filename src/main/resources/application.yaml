@@ -54,6 +54,8 @@ kronyka:
   cache:
     detail-ttl-ms: ${KRONYKA_CACHE_DETAIL_TTL_MS:5000}
     list-ttl-ms: ${KRONYKA_CACHE_LIST_TTL_MS:1000}
+  gateway:
+    internal-url: ${KRONYKA_GATEWAY_INTERNAL_URL:}   # e.g. http://gateway (price cache refresh)
   outbox:
     relay-delay-ms: ${KRONYKA_OUTBOX_RELAY_DELAY_MS:200}
   bulkhead:

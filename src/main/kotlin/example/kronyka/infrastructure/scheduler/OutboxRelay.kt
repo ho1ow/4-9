@@ -1,6 +1,9 @@
 package example.kronyka.infrastructure.scheduler
 
+import example.kronyka.domain.event.AuctionCancelled
+import example.kronyka.domain.event.AuctionSold
 import example.kronyka.domain.repository.OutboxRepository
+import example.kronyka.infrastructure.cache.GatewayPriceCacheRefresher
 import example.kronyka.infrastructure.cache.AuctionCache
 import example.kronyka.infrastructure.config.FeatureFlagKeys
 import example.kronyka.infrastructure.redis.RedisKeys
@@ -34,6 +37,7 @@ class OutboxRelay(
     private val auctionCache: ObjectProvider<AuctionCache>,
     private val redis: ObjectProvider<StringRedisTemplate>,
     private val resilientCall: ResilientCall,
+    private val priceCacheRefresher: GatewayPriceCacheRefresher,
     transactionManager: PlatformTransactionManager,
     meterRegistry: ObjectProvider<MeterRegistry>,
 ) {
@@ -71,6 +75,11 @@ class OutboxRelay(
                 resilientCall.call("redis-publish", fallback = { Unit }) {
                     redis.ifAvailable?.convertAndSend(RedisKeys.EVENTS_CHANNEL, body)
                     Unit
+                }
+                // Gateway cache: refresh the Dutch price entry so pollers see SOLD/CANCELLED now,
+                // not when the cached entry expires (<= 10 s).
+                if (message.event is AuctionSold || message.event is AuctionCancelled) {
+                    priceCacheRefresher.refresh(auctionId)
                 }
             }
             outboxRepository.markPublished(pending.map { it.id })
