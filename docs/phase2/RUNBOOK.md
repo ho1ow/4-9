@@ -59,7 +59,7 @@ scripts/availability.sh                                                         
 
 | Task | Command |
 |---|---|
-| Deploy a new app build without downtime | `ops/rolling-restart.sh --build` (app, then app2, then gateway/WAF) |
+| Deploy a new app build without downtime | `ops/rolling-restart.sh --build` (app, then app2; measured 0/1036 failed probes). Add `--config` only after editing gateway/WAF files (edge restart: ~1% errors for 1-2 s) |
 | Primary database lost | `ops/failover-to-replica.sh` (measured: writes back after ~31 s; API answers 503 meanwhile) |
 | Restore a backup into a scratch DB | `ops/restore-backup.sh [file]` |
 
