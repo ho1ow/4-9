@@ -70,6 +70,6 @@ Config files are single-file bind mounts: after editing `gateway/*.conf`, `gatew
 
 | Channel | Behaviour | Measured |
 |---|---|---|
-| `GET /api/auctions/{id}/price` | `Cache-Control: public, max-age=<seconds to next price step, <= 10>`; gateway `proxy_cache` + `proxy_cache_lock` | 30 000 client requests -> 11 reached the app; p95 2 ms -> 0 ms |
+| `GET /api/auctions/{id}/price` | Browsers: `Cache-Control: no-cache` + `ETag` (revalidate, `304` while unchanged). Gateway: `X-Accel-Expires=<seconds to next price step, <= 10>` (hidden from clients), `proxy_cache` + `proxy_cache_lock` | 30 000 client requests -> 3 reached the app; p95 0 ms; revalidation -> 304 with an empty body |
 | Invalidation after sale/cancel | outbox relay sends `X-Cache-Refresh: 1` (honoured only from inside the compose network); nginx bypasses and re-stores the entry | SOLD visible to pollers after median 0.07 s (max 0.12 s) instead of ~11 s; spoofed header from host/WAF ignored |
 | `GET /api/auctions/{id}/price/stream` (SSE) | events `price` (on change) and `closed` (sold/cancelled/expired); heartbeat 15 s; 20 streams per IP at the gateway | 200 clients: 200/200 saw the price step and the `closed` event |
