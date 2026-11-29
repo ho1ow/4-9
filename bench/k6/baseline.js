@@ -46,6 +46,9 @@ const scenarios = {
     read: readScenario(300),
     flash: { executor: 'per-vu-iterations', exec: 'flash', vus: USERS, iterations: 1, startTime: '10s', maxDuration: '30s' },
   },
+  flash_only: {
+    flash: { executor: 'per-vu-iterations', exec: 'flash', vus: USERS, iterations: 1, startTime: '2s', maxDuration: '30s' },
+  },
   commit: {
     commit: { executor: 'constant-arrival-rate', exec: 'commit', rate: RATE, timeUnit: '1s', duration: DUR, preAllocatedVUs: 200, maxVUs: 2000 },
   },
@@ -97,7 +100,7 @@ export function setup() {
   const ids = list.map((a) => a.auction_id);
   const dutchIds = (http.get(`${SETUP_BASE}/auctions?type=DUTCH&page=0&size=100`).json('result.items') || []).map((a) => a.auction_id);
   let flashId = null, vickId = null;
-  if (SCEN === 'dutch_flash') {
+  if (SCEN === 'dutch_flash' || SCEN === 'flash_only') {
     flashId = http.post(`${SETUP_BASE}/auctions/dutch`, JSON.stringify({
       title: 'FLASH', start_price: 1000000, floor_price: 1000, step_decrement: 1000, step_interval_seconds: 60,
       start_time: iso(Date.now() - 1000), end_time: iso(Date.now() + 3600e3),

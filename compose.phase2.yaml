@@ -165,6 +165,8 @@ services:
     volumes:
       - ./gateway/waf/kronyka-upstream.conf:/etc/nginx/conf.d/kronyka-upstream.conf:ro
       - ./gateway/waf/proxy_backend.conf.template:/etc/nginx/templates/includes/proxy_backend.conf.template:ro
+      # B9 tuning: skip CRS for whitelisted plain reads (set WAF_EXCLUSIONS=/dev/null to inspect everything)
+      - ${WAF_EXCLUSIONS:-./gateway/waf/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf}:/opt/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro
     networks:
       default:
         ipv4_address: 172.28.0.250
