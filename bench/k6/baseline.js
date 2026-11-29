@@ -49,6 +49,12 @@ const scenarios = {
   price: {
     price: { executor: 'constant-arrival-rate', exec: 'pricePoll', rate: RATE, timeUnit: '1s', duration: DUR, preAllocatedVUs: 200, maxVUs: 2000 },
   },
+  reveal_burst: {
+    reveal: { executor: 'per-vu-iterations', exec: 'revealOnce', vus: USERS, iterations: 1, maxDuration: '120s' },
+  },
+  detail_hot: {
+    detail: { executor: 'constant-arrival-rate', exec: 'detailHot', rate: RATE, timeUnit: '1s', duration: DUR, preAllocatedVUs: 200, maxVUs: 2000 },
+  },
   flash_only: {
     flash: { executor: 'per-vu-iterations', exec: 'flash', vus: USERS, iterations: 1, startTime: '2s', maxDuration: '30s' },
   },
@@ -115,7 +121,25 @@ export function setup() {
       commit_end_time: iso(Date.now() + 3600e3), reveal_end_time: iso(Date.now() + 7200e3),
     }), auth(seller)).json('result.auction_id');
   }
-  return { users, tokens, ids, dutchIds, flashId, vickId };
+  let revealAuction = null, commitEndMs = 0;
+  if (SCEN === 'reveal_burst') {
+    commitEndMs = Date.now() + 20000;   // all commits below must land before this
+    revealAuction = http.post(`${SETUP_BASE}/auctions`, JSON.stringify({
+      title: 'REVEAL BURST', reserve_price: 100, start_time: iso(Date.now() - 1000),
+      commit_end_time: iso(commitEndMs), reveal_end_time: iso(commitEndMs + 120000),
+    }), auth(seller)).json('result.auction_id');
+    for (let i = 1; i < tokens.length; i += 50) {
+      const reqs = [];
+      for (let j = i; j < Math.min(i + 50, tokens.length); j++) {
+        const salt = `reveal-salt-${j}-0123456789`;
+        reqs.push(['POST', `${SETUP_BASE}/auctions/${revealAuction}/commit`,
+          JSON.stringify({ blind_hash: crypto.sha256(`${100 + j}_${salt}`, 'hex'), lockup_deposit: 100000 }),
+          { headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokens[j]}` } }]);
+      }
+      batchWithRetry(reqs);
+    }
+  }
+  return { users, tokens, ids, dutchIds, flashId, vickId, revealAuction, commitEndMs };
 }
 
 export function read(d) {
@@ -158,4 +182,27 @@ export function pricePoll(d) {
   const r = http.get(`${BASE}/auctions/${d.dutchIds[0]}/price`, { tags: { name: 'price_poll' } });
   pricePollRt.add(r.timings.duration);
   check(r, { 'price 200': (res) => res.status === 200 });
+}
+
+const revealRt = new Trend('reveal_rt', true);
+const reveal200 = new Counter('reveal_200');
+const revealOther = new Counter('reveal_other');
+export function revealOnce(d) {
+  // Every VU (one bidder each) waits for the end of the commit phase, then all reveal at once.
+  const j = __VU;                        // token index (0 is the seller)
+  if (j >= d.tokens.length) return;
+  const wait = (d.commitEndMs - Date.now()) / 1000 + 0.3;
+  if (wait > 0) sleep(wait);
+  const r = http.post(`${BASE}/auctions/${d.revealAuction}/reveal`,
+    JSON.stringify({ actual_bid: 100 + j, secret_salt: `reveal-salt-${j}-0123456789` }),
+    { headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${d.tokens[j]}` } });
+  revealRt.add(r.timings.duration);
+  if (r.status === 200) reveal200.add(1); else revealOther.add(1);
+}
+
+const detailHotRt = new Trend('detail_hot_rt', true);
+export function detailHot() {
+  const r = http.get(`${BASE}/auctions/${__ENV.AUCTION_ID}`, { tags: { name: 'detail_hot' } });
+  detailHotRt.add(r.timings.duration);
+  check(r, { 'detail 200': (res) => res.status === 200 });
 }
