@@ -35,6 +35,7 @@ RUN java -XX:AOTCacheOutput=app.aot \
     -Dspring.datasource.url=jdbc:h2:mem:aotdb \
     -Dspring.datasource.driver-class-name=org.h2.Driver \
     -Djwt.secret=aot-training-only-secret-never-used-at-runtime-0123 \
+    -Dspring.flyway.enabled=false \
     -Dspring.exposed.show-sql=false \
     -jar application.jar \
     && chown kronyka:kronyka app.aot

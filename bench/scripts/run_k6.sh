@@ -5,6 +5,6 @@
 set -euo pipefail
 label=$1; shift
 envs=(); for kv in "$@"; do envs+=(-e "$kv"); done
-docker run --rm --network host -v "$PWD":/bench -w /bench grafana/k6 run -q "${envs[@]}" \
+docker run --rm --network host ${K6_CPUSET:+--cpuset-cpus "$K6_CPUSET"} -v "$PWD":/bench -w /bench grafana/k6 run -q "${envs[@]}" \
   --summary-export "/bench/results/$label.json" k6/baseline.js > "results/$label.log" 2>&1
 echo "done $label"

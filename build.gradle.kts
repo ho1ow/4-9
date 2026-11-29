@@ -33,6 +33,8 @@ dependencies {
     implementation(libs.caffeine)                      // A6: L1 cache
     implementation(libs.resilience4j.circuitbreaker)   // C6
     runtimeOnly(libs.micrometer.prometheus)            // C7
+    implementation(libs.springBoot.starterFlyway)      // 4.2: versioned schema migrations
+    runtimeOnly(libs.flyway.postgresql)
     implementation(libs.exposed.springBoot4Starter)
     implementation(libs.exposed.javaTime)
     implementation(libs.exposed.kotlinDatetime)

@@ -43,6 +43,8 @@ springBoot-starterWebmvcTest = { module = "org.springframework.boot:spring-boot-
 caffeine = { module = "com.github.ben-manes.caffeine:caffeine" }
 micrometer-prometheus = { module = "io.micrometer:micrometer-registry-prometheus" }
 resilience4j-circuitbreaker = { module = "io.github.resilience4j:resilience4j-circuitbreaker", version.ref = "resilience4j" }
+springBoot-starterFlyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }
+flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
 springBoot-starterDataRedis = { module = "org.springframework.boot:spring-boot-starter-data-redis" }
 springdoc-openapi-webmvc-api = { module = "org.springdoc:springdoc-openapi-starter-webmvc-api", version.ref = "springdoc" }
 

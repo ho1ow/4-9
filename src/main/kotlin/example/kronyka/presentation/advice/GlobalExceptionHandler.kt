@@ -107,14 +107,31 @@ class GlobalExceptionHandler {
      */
     @ExceptionHandler(Exception::class)
     fun handleGenericException(ex: Exception): ResponseEntity<ApiResponse<Unit>> {
-        when (sqlState(ex)) {
+        val state = sqlState(ex)
+        when (state) {
             "23505" -> return respond(ErrorCode.DATA_INTEGRITY_VIOLATION)
             "23503", "23506" -> return respond(ErrorCode.UNAUTHENTICATED)
+        }
+        // 4.1: database unreachable (primary down, failover in progress, pool timeout) is a
+        // temporary condition: 503 + Retry-After instead of a generic 500.
+        if (state?.startsWith("08") == true || isConnectionFailure(ex)) {
+            logger.warn("Database unavailable: {}", ex.javaClass.simpleName)
+            return ResponseEntity.status(ErrorCode.SERVICE_OVERLOADED.httpStatus)
+                .header(HttpHeaders.RETRY_AFTER, "2")
+                .body(ApiResponse.error(ErrorCode.SERVICE_OVERLOADED, "Database temporarily unavailable, please retry"))
         }
         val traceId = UUID.randomUUID().toString()
         logger.error("Unhandled error traceId={}", traceId, ex)
         return respond(ErrorCode.UNCATEGORIZED_EXCEPTION, "Internal server error (traceId=$traceId)")
     }
+
+    private fun isConnectionFailure(ex: Throwable): Boolean =
+        generateSequence(ex) { it.cause }.take(10).any {
+            it is java.sql.SQLTransientConnectionException ||
+                it is java.net.ConnectException ||
+                it.javaClass.simpleName == "CannotGetJdbcConnectionException" ||
+                it.javaClass.simpleName == "CannotCreateTransactionException"
+        }
 
     private fun sqlState(ex: Throwable): String? =
         generateSequence(ex) { it.cause }.take(10)

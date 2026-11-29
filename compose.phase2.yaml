@@ -12,7 +12,8 @@
 x-app-env: &app-env
   SERVER_PORT: "8080"
   SPRING_PROFILES_ACTIVE: prod
-  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-kronyka}
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs   # 4.5: JSON logs (Elastic Common Schema) for Loki
+  SPRING_DATASOURCE_URL: jdbc:postgresql://${KRONYKA_PRIMARY_HOST:-postgres}:5432/${POSTGRES_DB:-kronyka}
   SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-kronyka}
   SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-kronyka_secret}
   JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (at least 32 bytes)}
@@ -23,6 +24,7 @@ x-app-env: &app-env
   SPRING_DATA_REDIS_HOST: redis
   KRONYKA_DATASOURCE_REPLICA_URL: jdbc:postgresql://postgres-replica:5432/${POSTGRES_DB:-kronyka}
   KRONYKA_DATASOURCE_POOL_SIZE: "${KRONYKA_DATASOURCE_POOL_SIZE:-10}"
+  SERVER_TOMCAT_ACCEPT_COUNT: "${SERVER_TOMCAT_ACCEPT_COUNT:-100}"
   KRONYKA_FEATURE_KEYSET: ${KRONYKA_FEATURE_KEYSET:-true}
   KRONYKA_FEATURE_CACHE: ${KRONYKA_FEATURE_CACHE:-true}
   KRONYKA_FEATURE_OUTBOX: ${KRONYKA_FEATURE_OUTBOX:-true}
@@ -35,10 +37,17 @@ x-app-env: &app-env
 
 services:
   postgres:
+    mem_limit: 2g   # 3.1: bounds JVM heap (MaxRAMPercentage=75) and DB memory
+    restart: unless-stopped   # 3.2
     # V10: the database is reachable only inside the compose network.
     ports: !reset []
     # C7: per-query statistics (top CPU queries before/after A4 indexes).
-    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=top", "-c", "pg_stat_statements.max=5000"]
+    # 3.3: tuned for a 2 GB container on SSD (defaults: shared_buffers 128 MB, random_page_cost 4).
+    command: ["postgres",
+      "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=top", "-c", "pg_stat_statements.max=5000",
+      "-c", "shared_buffers=512MB", "-c", "effective_cache_size=1536MB", "-c", "random_page_cost=1.1",
+      "-c", "work_mem=8MB", "-c", "maintenance_work_mem=128MB", "-c", "max_wal_size=2GB",
+      "-c", "log_min_duration_statement=200"]
     environment:
       REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-replicator_secret}
     volumes:
@@ -46,6 +55,8 @@ services:
 
   # C10: streaming read replica (hot standby). A10 routes read-only transactions here.
   postgres-replica:
+    mem_limit: 1g   # 3.1: bounds JVM heap (MaxRAMPercentage=75) and DB memory
+    restart: unless-stopped   # 3.2
     image: postgres:18-alpine
     container_name: kronyka-postgres-replica
     entrypoint: ["/replica/entrypoint.sh"]
@@ -65,6 +76,8 @@ services:
         condition: service_healthy
 
   redis:
+    mem_limit: 512m   # 3.1: bounds JVM heap (MaxRAMPercentage=75) and DB memory
+    restart: unless-stopped   # 3.2
     image: redis:8-alpine
     container_name: kronyka-redis
     command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
@@ -75,6 +88,8 @@ services:
       retries: 5
 
   app:
+    mem_limit: 1536m   # 3.1: bounds JVM heap (MaxRAMPercentage=75) and DB memory
+    restart: unless-stopped   # 3.2
     image: kronyka-app:phase2
     environment: *app-env
     depends_on:
@@ -88,10 +103,11 @@ services:
   # Active redundancy (B7/C4): second instance behind the gateway. Safe because settlement
   # uses conditional updates + SKIP LOCKED (A8) and caches are invalidated via the outbox (A7).
   app2:
+    mem_limit: 1536m   # 3.1: bounds JVM heap (MaxRAMPercentage=75) and DB memory
+    restart: unless-stopped   # 3.2
     image: kronyka-app:phase2
     pull_policy: never
     container_name: kronyka-app-2
-    restart: unless-stopped
     environment: *app-env
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"]
@@ -104,6 +120,8 @@ services:
         condition: service_healthy
 
   gateway:
+    mem_limit: 256m   # 3.1: bounds JVM heap (MaxRAMPercentage=75) and DB memory
+    restart: unless-stopped   # 3.2
     image: nginx:1.29-alpine
     container_name: kronyka-gateway
     volumes:
@@ -126,10 +144,12 @@ services:
   #   client -> waf:${WAF_PORT:-8001} -> gateway (rate limit, LB) -> app x2
   # The gateway trusts X-Forwarded-For only from this container's fixed address (no spoofing).
   waf:
+    mem_limit: 512m   # 3.1: bounds JVM heap (MaxRAMPercentage=75) and DB memory
+    restart: unless-stopped   # 3.2
     image: owasp/modsecurity-crs:nginx-alpine@sha256:0ae0452d13554fa5f6e2b3701a0270a49c90e3d85d5af6950ea4ab4927fdefd1
     container_name: kronyka-waf
     environment:
-      BACKEND: http://gateway:80
+      BACKEND: ${WAF_BACKEND:-http://kronyka_gateway}   # upstream with keepalive (http://gateway:80 = no keepalive)
       PORT: "8080"
       SERVER_NAME: kronyka
       PARANOIA: "1"
@@ -142,6 +162,9 @@ services:
       MODSEC_RULE_ENGINE: "${WAF_RULE_ENGINE:-on}"   # "DetectionOnly" to measure false positives without blocking
     ports:
       - "${WAF_PORT:-8001}:8080"
+    volumes:
+      - ./gateway/waf/kronyka-upstream.conf:/etc/nginx/conf.d/kronyka-upstream.conf:ro
+      - ./gateway/waf/proxy_backend.conf.template:/etc/nginx/templates/includes/proxy_backend.conf.template:ro
     networks:
       default:
         ipv4_address: 172.28.0.250
@@ -150,6 +173,8 @@ services:
         condition: service_healthy
 
   postgres-exporter:
+    mem_limit: 128m   # 3.1: bounds JVM heap (MaxRAMPercentage=75) and DB memory
+    restart: unless-stopped   # 3.2
     image: prometheuscommunity/postgres-exporter:v0.17.1
     container_name: kronyka-postgres-exporter
     # Query text: join the queryid label with pg_stat_statements in psql (no include_query flag in this version).
@@ -163,6 +188,8 @@ services:
         condition: service_healthy
 
   redis-exporter:
+    mem_limit: 128m   # 3.1: bounds JVM heap (MaxRAMPercentage=75) and DB memory
+    restart: unless-stopped   # 3.2
     image: oliver006/redis_exporter:v1.74.0
     container_name: kronyka-redis-exporter
     environment:
@@ -172,6 +199,8 @@ services:
         condition: service_healthy
 
   prometheus:
+    mem_limit: 512m   # 3.1: bounds JVM heap (MaxRAMPercentage=75) and DB memory
+    restart: unless-stopped   # 3.2
     image: prom/prometheus:v3.5.0
     container_name: kronyka-prometheus
     volumes:
@@ -179,6 +208,8 @@ services:
       - ./monitoring/prometheus/rules:/etc/prometheus/rules:ro
 
   grafana:
+    mem_limit: 256m   # 3.1: bounds JVM heap (MaxRAMPercentage=75) and DB memory
+    restart: unless-stopped   # 3.2
     image: grafana/grafana:12.1.0
     container_name: kronyka-grafana
     environment:
@@ -191,8 +222,50 @@ services:
       - "${GRAFANA_PORT:-3000}:3000"
     depends_on: [prometheus]
 
+  # 4.3: logical backups every BACKUP_INTERVAL_SECONDS, keeping the newest BACKUP_KEEP files.
+  pg-backup:
+    image: postgres:18-alpine
+    container_name: kronyka-pg-backup
+    mem_limit: 256m
+    restart: unless-stopped
+    entrypoint: ["/backup/backup.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-kronyka}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-kronyka_secret}
+      PGDATABASE: ${POSTGRES_DB:-kronyka}
+      BACKUP_INTERVAL_SECONDS: "${BACKUP_INTERVAL_SECONDS:-21600}"
+      BACKUP_KEEP: "${BACKUP_KEEP:-7}"
+    volumes:
+      - ./monitoring/postgres/backup:/backup:ro
+      - pgbackups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # 4.5: centralized logs. Alloy tails every container through the Docker API and ships to Loki;
+  # Grafana queries Loki (Explore -> Loki, e.g. {container="kronyka-app"} | json | level="ERROR").
+  loki:
+    image: grafana/loki:3.5.0
+    container_name: kronyka-loki
+    mem_limit: 512m
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+
+  alloy:
+    image: grafana/alloy:v1.9.1
+    container_name: kronyka-alloy
+    mem_limit: 256m
+    restart: unless-stopped
+    command: ["run", "/etc/alloy/config.alloy", "--storage.path=/var/lib/alloy/data"]
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on: [loki]
+
 volumes:
   pgdata-replica:
+  pgbackups:
 
 networks:
   default:

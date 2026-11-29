@@ -10,4 +10,7 @@ fi
 exec gosu postgres postgres \
   -c hot_standby=on \
   -c shared_preload_libraries=pg_stat_statements \
-  -c pg_stat_statements.track=top
+  -c pg_stat_statements.track=top \
+  -c shared_buffers=256MB \
+  -c effective_cache_size=768MB \
+  -c random_page_cost=1.1

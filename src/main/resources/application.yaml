@@ -1,5 +1,8 @@
 server:
   port: ${SERVER_PORT:8080}
+  tomcat:
+    # OS accept backlog for new connections; a flash-sale burst opens hundreds at once.
+    accept-count: ${SERVER_TOMCAT_ACCEPT_COUNT:100}
 
 spring:
   application:
@@ -16,8 +19,14 @@ spring:
       # A5: pool size is a tuning knob (measure 10 vs 20); fail fast instead of queueing forever.
       maximum-pool-size: ${KRONYKA_DATASOURCE_POOL_SIZE:10}
       connection-timeout: ${KRONYKA_DATASOURCE_CONNECTION_TIMEOUT_MS:3000}
+  flyway:
+    # 4.2: the schema is owned by versioned migrations (src/main/resources/db/migration).
+    enabled: ${KRONYKA_FLYWAY_ENABLED:true}
+    baseline-on-migrate: true
+    baseline-version: 0
   exposed:
-    generate-ddl: true
+    # Schema comes from Flyway; Exposed no longer creates tables at startup.
+    generate-ddl: ${KRONYKA_GENERATE_DDL:false}
     # A5: logging every SQL statement cost ~830 log lines/s under load.
     show-sql: ${KRONYKA_SHOW_SQL:false}
   data:
