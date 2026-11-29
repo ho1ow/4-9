@@ -7,3 +7,9 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets: ["app:8080"]   # TODO(C7): add app2:8080 when the second instance is enabled
+  - job_name: postgres          # CPU-heavy queries, locks, connections (C7)
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+  - job_name: redis             # memory, hit/miss, clients (C7)
+    static_configs:
+      - targets: ["redis-exporter:9121"]

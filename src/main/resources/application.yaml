@@ -36,6 +36,12 @@ kronyka.feature:
   bulkhead.enabled: ${KRONYKA_FEATURE_BULKHEAD:false}
   dutch-gate.enabled: ${KRONYKA_FEATURE_DUTCH_GATE:false}
   circuit-breaker.enabled: ${KRONYKA_FEATURE_CIRCUIT_BREAKER:false}
+  read-replica.enabled: ${KRONYKA_FEATURE_READ_REPLICA:false}
+
+# A10/C10: replica used only when read-replica is enabled (defaults to the primary URL).
+kronyka.datasource:
+  replica.url: ${KRONYKA_DATASOURCE_REPLICA_URL:${spring.datasource.url}}
+  pool-size: ${KRONYKA_DATASOURCE_POOL_SIZE:10}
 
 management:
   endpoints:

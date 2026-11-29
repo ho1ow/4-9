@@ -21,7 +21,7 @@ src/main/kotlin/example/kronyka/
 ├── application/auction/AuctionCommandService.kt   A  use cases own @Transactional (A5); row locks (A1)
 ├── domain/
 │   ├── event/AuctionEvent.kt                      A  outbox events (A7)
-│   ├── port/DutchPurchaseGate.kt                  C  fast-fail gate port + open default (C5)
+│   ├── port/DutchPurchaseGate.kt                  C  gate contract + open default (C5); A calls it (A9)
 │   └── repository/OutboxRepository.kt             A  outbox port (A7)
 ├── infrastructure/
 │   ├── cache/                                     A  AuctionCache, CachingAuctionRepository, CacheConfig (A6)
@@ -30,6 +30,7 @@ src/main/kotlin/example/kronyka/
 │   ├── persistence/
 │   │   ├── ExposedOutboxRepository.kt             A  (A7)
 │   │   ├── tables/OutboxTable.kt                  A  (A7)
+│   │   ├── routing/ReadReplicaRouting.kt          A  read-only tx -> replica (A10)
 │   │   └── Exposed*Repository.kt (existing)       A  C2/C4/V28 fixes, indexes, keyset, SKIP LOCKED (A1-A4, A8)
 │   ├── redis/                                     C  RedisKeys, RedisDutchPurchaseGate (C5)
 │   ├── resilience/ResilientCall.kt                C  fallback wrapper -> Resilience4j circuit breaker (C6)
@@ -40,7 +41,7 @@ src/main/kotlin/example/kronyka/
 gateway/            B  nginx.conf (rate limit, body/header limits, LB), modsecurity/ (B7, B9)
 monitoring/         C  prometheus.yml, grafana provisioning + dashboard (C7)
 bench/              C  functional suite, seed, k6 scenarios, Kaggle runner (C1-C3, C9)
-compose.phase2.yaml C  redis, gateway, prometheus, grafana overlay (C4)
+compose.phase2.yaml C  redis, gateway, prometheus, grafana, exporters, postgres-replica overlay (C4, C7, C10)
 ```
 
 ## Toggles
@@ -54,6 +55,7 @@ compose.phase2.yaml C  redis, gateway, prometheus, grafana overlay (C4)
 | `kronyka.feature.bulkhead.enabled` | `KRONYKA_FEATURE_BULKHEAD` | B | B6 |
 | `kronyka.feature.dutch-gate.enabled` | `KRONYKA_FEATURE_DUTCH_GATE` | C | C5 |
 | `kronyka.feature.circuit-breaker.enabled` | `KRONYKA_FEATURE_CIRCUIT_BREAKER` | C | C6 |
+| `kronyka.feature.read-replica.enabled` | `KRONYKA_FEATURE_READ_REPLICA` | A + C | A10, C10 |
 
 ## Cross-owner contracts
 

@@ -2,24 +2,187 @@
   "title": "Kronyka Phase 2",
   "uid": "kronyka-phase2",
   "schemaVersion": 39,
-  "time": { "from": "now-15m", "to": "now" },
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
   "refresh": "5s",
   "panels": [
     {
-      "type": "timeseries", "title": "Requests/s by URI", "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
-      "targets": [{ "expr": "sum by (uri) (rate(http_server_requests_seconds_count[1m]))" }]
+      "type": "timeseries",
+      "title": "Requests/s by URI",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (uri) (rate(http_server_requests_seconds_count[1m]))"
+        }
+      ]
     },
     {
-      "type": "timeseries", "title": "p95 latency by URI (s)", "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
-      "targets": [{ "expr": "histogram_quantile(0.95, sum by (le, uri) (rate(http_server_requests_seconds_bucket[1m])))" }]
+      "type": "timeseries",
+      "title": "p95 latency by URI (s)",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, uri) (rate(http_server_requests_seconds_bucket[1m])))"
+        }
+      ]
     },
     {
-      "type": "timeseries", "title": "Hikari pending / active", "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
-      "targets": [{ "expr": "hikaricp_connections_pending" }, { "expr": "hikaricp_connections_active" }]
+      "type": "timeseries",
+      "title": "Hikari pending / active",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "hikaricp_connections_pending"
+        },
+        {
+          "expr": "hikaricp_connections_active"
+        }
+      ]
     },
     {
-      "type": "timeseries", "title": "Process CPU", "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
-      "targets": [{ "expr": "process_cpu_usage" }]
+      "type": "timeseries",
+      "title": "Process CPU",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "process_cpu_usage"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Postgres active connections by state",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (state) (pg_stat_activity_count{datname=\"kronyka\"})"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Postgres transactions/s",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "rate(pg_stat_database_xact_commit{datname=\"kronyka\"}[1m])"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Redis hit ratio",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "rate(redis_keyspace_hits_total[1m]) / (rate(redis_keyspace_hits_total[1m]) + rate(redis_keyspace_misses_total[1m]))"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Redis memory (bytes) / clients",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "redis_memory_used_bytes"
+        },
+        {
+          "expr": "redis_connected_clients"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Top 10 queries by DB time (s/s) - map queryid via pg_stat_statements",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "expr": "topk(10, sum by (queryid) (rate(pg_stat_statements_seconds_total{datname=\"kronyka\"}[1m])))",
+          "format": "table",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Seq scans/s on auction (A4 should drop this)",
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "expr": "rate(pg_stat_user_tables_seq_scan{datname=\"kronyka\",relname=\"auction\"}[1m])"
+        },
+        {
+          "expr": "rate(pg_stat_user_tables_idx_scan{datname=\"kronyka\",relname=\"auction\"}[1m])"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Locks by mode (A1 row locks)",
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (mode) (pg_locks_count{datname=\"kronyka\"})"
+        }
+      ]
     }
   ]
 }

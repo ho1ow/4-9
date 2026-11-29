@@ -3,6 +3,34 @@
 # Gateway: http://localhost:${GATEWAY_PORT:-8000}  Grafana: http://localhost:${GRAFANA_PORT:-3000}
 
 services:
+  postgres:
+    # C7: per-query statistics (top CPU queries before/after A4 indexes).
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=top", "-c", "pg_stat_statements.max=5000"]
+    environment:
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-replicator_secret}
+    volumes:
+      - ./monitoring/postgres/init:/docker-entrypoint-initdb.d:ro
+
+  # C10: streaming read replica (hot standby). A10 routes read-only transactions here.
+  postgres-replica:
+    image: postgres:18-alpine
+    container_name: kronyka-postgres-replica
+    entrypoint: ["/replica/entrypoint.sh"]
+    environment:
+      PRIMARY_HOST: postgres
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-replicator_secret}
+    volumes:
+      - ./monitoring/postgres/replica:/replica:ro
+      - pgdata-replica:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kronyka} -d ${POSTGRES_DB:-kronyka}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   redis:
     image: redis:8-alpine
     container_name: kronyka-redis
@@ -24,8 +52,12 @@ services:
       KRONYKA_FEATURE_DUTCH_GATE: ${KRONYKA_FEATURE_DUTCH_GATE:-false}
       KRONYKA_FEATURE_CIRCUIT_BREAKER: ${KRONYKA_FEATURE_CIRCUIT_BREAKER:-false}
       SPRING_DATA_REDIS_HOST: redis
+      KRONYKA_FEATURE_READ_REPLICA: ${KRONYKA_FEATURE_READ_REPLICA:-false}
+      KRONYKA_DATASOURCE_REPLICA_URL: jdbc:postgresql://postgres-replica:5432/${POSTGRES_DB:-kronyka}
     depends_on:
       redis:
+        condition: service_healthy
+      postgres-replica:
         condition: service_healthy
 
   # TODO(C4): second instance, enable only after A8 (SKIP LOCKED settlement) is merged.
@@ -52,6 +84,28 @@ services:
     volumes:
       - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
 
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.17.1
+    container_name: kronyka-postgres-exporter
+    # Query text: join the queryid label with pg_stat_statements in psql (this exporter version has no include_query flag).
+    command: ["--collector.stat_statements"]
+    environment:
+      DATA_SOURCE_URI: postgres:5432/${POSTGRES_DB:-kronyka}?sslmode=disable
+      DATA_SOURCE_USER: ${POSTGRES_USER:-kronyka}
+      DATA_SOURCE_PASS: ${POSTGRES_PASSWORD:-kronyka_secret}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.74.0
+    container_name: kronyka-redis-exporter
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
   grafana:
     image: grafana/grafana:12.1.0
     container_name: kronyka-grafana
@@ -66,3 +120,6 @@ services:
     depends_on: [prometheus]
 
 # TODO(C4/V10): stop publishing the postgres port in compose.yaml once nobody needs local psql.
+
+volumes:
+  pgdata-replica:

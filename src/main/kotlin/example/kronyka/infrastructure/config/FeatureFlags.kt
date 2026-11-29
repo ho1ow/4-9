@@ -28,6 +28,8 @@ data class FeatureFlags(
     val dutchGate: Toggle = Toggle(),
     /** C6: circuit breaker around Redis calls. */
     val circuitBreaker: Toggle = Toggle(),
+    /** A10 + C10: route read-only transactions (list/detail) to the streaming replica. */
+    val readReplica: Toggle = Toggle(),
 ) {
     data class Toggle(val enabled: Boolean = false)
 }
@@ -41,6 +43,7 @@ object FeatureFlagKeys {
     const val BULKHEAD = "kronyka.feature.bulkhead.enabled"
     const val DUTCH_GATE = "kronyka.feature.dutch-gate.enabled"
     const val CIRCUIT_BREAKER = "kronyka.feature.circuit-breaker.enabled"
+    const val READ_REPLICA = "kronyka.feature.read-replica.enabled"
 }
 
 @Configuration

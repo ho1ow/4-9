@@ -20,6 +20,7 @@ import kotlin.uuid.Uuid
  * 1. Point `AuctionController` write endpoints at this service.
  * 2. Remove `@Transactional` from the controller.
  * 3. Append outbox events (A7) here or in the repository, inside the same transaction.
+ * 4. Call DutchPurchaseGate in [buyDutch] (A9); the gate itself is implemented by C (C5).
  *
  * Dependency direction: presentation -> application -> domain <- infrastructure.
  * Not used yet: behaviour is unchanged until step 1 is done.
@@ -48,6 +49,7 @@ class AuctionCommandService(
 
     @Transactional
     fun buyDutch(auctionId: Uuid, buyerId: Uuid): DutchAuction =
-        // TODO(C5): consult DutchPurchaseGate before touching the database.
+        // TODO(A9): call DutchPurchaseGate (implementation + bean by C, task C5) before touching the
+        // database, and replace the SELECT/UPDATE/SELECT with a single UPDATE ... RETURNING.
         dutchAuctionService.buyNow(auctionId = auctionId, buyerId = buyerId)
 }

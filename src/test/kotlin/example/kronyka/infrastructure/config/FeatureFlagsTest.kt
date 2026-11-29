@@ -9,7 +9,7 @@ class FeatureFlagsTest {
         val flags = FeatureFlags()
         listOf(
             flags.keyset, flags.cache, flags.outbox, flags.settleSkipLocked,
-            flags.bulkhead, flags.dutchGate, flags.circuitBreaker,
+            flags.bulkhead, flags.dutchGate, flags.circuitBreaker, flags.readReplica,
         ).forEach { it.enabled shouldBe false }
     }
 }
