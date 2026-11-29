@@ -420,6 +420,35 @@ class AuctionControllerTest {
     inner class GetAuctionDetailTests {
 
         @Test
+        fun `Dutch price is no-cache for browsers, cacheable for the gateway, and revalidates with 304`() {
+            val auctionId = Uuid.generateV7()
+            val now = Clock.System.now()
+            every {
+                dutchAuctionService.getPriceQuote(auctionId = auctionId, now = any<Instant>())
+            } returns example.kronyka.domain.model.DutchPriceQuote(
+                auctionId, 900L, now + 1.hours, example.kronyka.domain.model.AuctionStatus.ACTIVE, now + 2.hours
+            )
+
+            val first = restTestClient.get()
+                .uri("/api/auctions/{id}/price", auctionId)
+                .exchange()
+                .expectStatus().isOk
+                .expectHeader().valueEquals("Cache-Control", "no-cache")
+                .expectHeader().valueEquals("X-Accel-Expires", "10")
+                .expectBody<String>()
+                .returnResult()
+            val etag = first.responseHeaders.eTag
+            etag.shouldNotBeNull()
+
+            restTestClient.get()
+                .uri("/api/auctions/{id}/price", auctionId)
+                .header("If-None-Match", etag)
+                .exchange()
+                .expectStatus().isNotModified
+        }
+
+
+        @Test
         fun `returns 200 OK with total_commitments for Vickrey auction`() {
             val auctionId = Uuid.generateV7()
             val sellerId = Uuid.generateV7()

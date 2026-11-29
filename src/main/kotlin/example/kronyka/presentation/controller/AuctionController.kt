@@ -9,7 +9,6 @@ import example.kronyka.presentation.dto.*
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.CacheControl
 import org.springframework.http.ResponseEntity
-import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 import org.springframework.web.bind.annotation.RestController
 import kotlin.uuid.Uuid
@@ -139,18 +138,22 @@ class AuctionController(
     }
 
     /**
-     * Same answer for everybody until the next price step, so it is cacheable by the gateway
-     * (proxy_cache + lock collapses identical requests) and by browsers/CDNs:
-     * max-age = seconds until the next change, capped at [PRICE_MAX_AGE_SECONDS] so a SOLD/CANCELLED
-     * status is never served stale for longer than that. Real-time clients use the SSE stream.
+     * Price caching, split by audience:
+     * - Gateway (nginx): `X-Accel-Expires` = seconds until the next price step (<= [PRICE_MAX_AGE_SECONDS]).
+     *   nginx honours it, strips it from the client response, and is invalidated on sale/cancel
+     *   (outbox relay -> X-Cache-Refresh), so it never serves a stale status for long.
+     * - Browsers/CDNs: `Cache-Control: no-cache` + ETag (see PriceEtagFilter): they revalidate every
+     *   time and get a body-less 304 while the price is unchanged. A browser cannot be invalidated by
+     *   the server, so it must not keep its own copy (measured: browser + gateway staleness stacked).
      */
     override fun getDutchPrice(id: Uuid): ResponseEntity<ApiResponse<DutchPriceResponse>> {
         val quote = queries.dutchPrice(id)
         val now = Clock.System.now()
         val untilChange = quote.nextChangeAt?.let { (it - now).inWholeSeconds } ?: PRICE_MAX_AGE_SECONDS
-        val maxAge = untilChange.coerceIn(1, PRICE_MAX_AGE_SECONDS)
+        val gatewayTtl = untilChange.coerceIn(1, PRICE_MAX_AGE_SECONDS)
         return ResponseEntity.ok()
-            .cacheControl(CacheControl.maxAge(maxAge, TimeUnit.SECONDS).cachePublic())
+            .cacheControl(CacheControl.noCache())
+            .header("X-Accel-Expires", gatewayTtl.toString())
             .body(
                 ApiResponse.success(
                     DutchPriceResponse(
