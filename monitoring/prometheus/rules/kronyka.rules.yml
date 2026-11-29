@@ -1,0 +1,87 @@
+# Owner: C (task C7). Recording rules feed the dashboard and the report; alerting rules encode the
+# Phase 2 quality targets. Alerts are visible in Prometheus (/alerts) and Grafana (alert list panel);
+# no Alertmanager/notification channel is configured for the course setup.
+
+groups:
+  - name: kronyka-recording
+    interval: 15s
+    rules:
+      - record: kronyka:http_requests:rate1m
+        expr: sum by (uri, method, status) (rate(http_server_requests_seconds_count[1m]))
+      - record: kronyka:http_latency_p95_seconds:1m
+        expr: histogram_quantile(0.95, sum by (le, uri) (rate(http_server_requests_seconds_bucket[1m])))
+      - record: kronyka:http_5xx_ratio:1m
+        expr: |
+          sum(rate(http_server_requests_seconds_count{status=~"5.."}[1m]))
+            / clamp_min(sum(rate(http_server_requests_seconds_count[1m])), 1e-9)
+      - record: kronyka:cache_hit_ratio:1m
+        expr: |
+          sum by (cache) (rate(kronyka_cache_hit_total[1m]))
+            / clamp_min(sum by (cache) (rate(kronyka_cache_hit_total[1m])) + sum by (cache) (rate(kronyka_cache_miss_total[1m])), 1e-9)
+      - record: kronyka:hikari_pending:max
+        expr: max by (instance, pool) (hikaricp_connections_pending)
+
+  - name: kronyka-availability
+    rules:
+      - alert: KronykaInstanceDown
+        expr: up{job="kronyka"} == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "App instance {{ $labels.instance }} is not scraped"
+          description: "The gateway keeps serving through the other instance (C8 kill_app2)."
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 15s
+        labels: { severity: critical }
+        annotations: { summary: "PostgreSQL primary is down" }
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 30s
+        labels: { severity: warning }
+        annotations:
+          summary: "Redis is down: cache, Dutch gate and pub/sub fall back to the database (C6)"
+      - alert: ReadReplicaDown
+        expr: kronyka_replica_up == 0
+        for: 30s
+        labels: { severity: warning }
+        annotations: { summary: "Read replica unreachable from {{ $labels.instance }}; reads go to primary (A10)" }
+      - alert: RedisCircuitOpen
+        expr: max by (instance, call) (kronyka_circuit_state) == 2
+        for: 1m
+        labels: { severity: warning }
+        annotations: { summary: "Circuit '{{ $labels.call }}' open on {{ $labels.instance }}" }
+
+  - name: kronyka-slo
+    rules:
+      - alert: KronykaHigh5xxRate
+        expr: kronyka:http_5xx_ratio:1m > 0.01
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "More than 1% of requests fail with 5xx" }
+      - alert: KronykaReadLatencyHigh
+        # Read endpoints only (auth is expected to be slow: BCrypt).
+        expr: kronyka:http_latency_p95_seconds:1m{uri=~"/api/auctions|/api/auctions/\\{id\\}|/api/auctions/\\{id\\}/price"} > 0.2
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "p95 of {{ $labels.uri }} above 200 ms (target < 50 ms)" }
+      - alert: KronykaDbPoolSaturated
+        expr: kronyka:hikari_pending:max > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations: { summary: "Requests waiting for a DB connection on {{ $labels.instance }} ({{ $labels.pool }})" }
+      - alert: KronykaLoginShedding
+        expr: sum(rate(kronyka_bcrypt_rejected_total[5m])) > 1
+        for: 5m
+        labels: { severity: info }
+        annotations: { summary: "BCrypt bulkhead is rejecting logins (B6): login traffic above capacity" }
+      - alert: ReplicationLagHigh
+        expr: max(pg_replication_slots_pg_wal_lsn_diff) > 16 * 1024 * 1024
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "Read replica more than 16 MB of WAL behind: list/detail may be stale" }
+      - alert: KronykaOutboxBacklog
+        expr: max(kronyka_outbox_pending) > 1000
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "More than 1000 outbox events not published: cache invalidation is lagging (A7)" }

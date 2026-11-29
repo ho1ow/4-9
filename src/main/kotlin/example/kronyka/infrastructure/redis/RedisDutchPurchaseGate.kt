@@ -47,6 +47,15 @@ class RedisDutchPurchaseGate(
 
     override fun markSold(auctionId: Uuid) = locallySold.put(auctionId, true)
 
+    /**
+     * Open the Redis connection at startup. Measured: with a lazy connection, the first burst of a
+     * flash sale (500 buyers) timed out on the connect, opened the circuit and sent 495/500 buyers
+     * to the database, i.e. the gate did nothing exactly when it was needed.
+     */
+    fun warmUp() {
+        runCatching { redis.execute { connection -> connection.ping() } }
+    }
+
     private companion object {
         val TTL: Duration = Duration.ofHours(1)
     }
@@ -57,7 +66,7 @@ class DutchGateConfig {
     @Bean
     @ConditionalOnProperty(name = [FeatureFlagKeys.DUTCH_GATE], havingValue = "true")
     fun redisDutchPurchaseGate(redis: StringRedisTemplate, resilientCall: ResilientCall): DutchPurchaseGate =
-        RedisDutchPurchaseGate(redis, resilientCall)
+        RedisDutchPurchaseGate(redis, resilientCall).also { it.warmUp() }
 
     @Bean
     @ConditionalOnMissingBean(DutchPurchaseGate::class)

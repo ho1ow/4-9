@@ -41,7 +41,8 @@ for base, rows in runs.items():
         vals = [r[t] for r in rows if t in r]
         if vals:
             trends.append(f"{t[:-3]} {statistics.median(v[0] for v in vals):.0f}/{statistics.median(v[1] for v in vals):.0f}")
-    buys = "" if med("buy_200") is None else f"{med('buy_200'):.0f}/{med('buy_409'):.0f}/{med('buy_other'):.0f}"
+    z = lambda k: med(k) or 0
+    buys = "" if med("buy_200") is None and med("buy_409") is None else f"{z('buy_200'):.0f}/{z('buy_409'):.0f}/{z('buy_other'):.0f}"
     lines.append(f"| {base} | {len(rows)} | {med('rps'):.0f} | {med('fail'):.2f} | {med('dropped'):.0f} | {'; '.join(trends)} | {buys} |")
 print("\n".join(lines))
 open(os.path.join(RESULTS, f"summary{('_' + prefix) if prefix else ''}.md"), "w").write("\n".join(lines) + "\n")

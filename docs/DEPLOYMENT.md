@@ -83,7 +83,7 @@ These variables are defined in `.env.example` and can be customized in `compose.
 | `POSTGRES_USER` | `kronyka` | Database username |
 | `POSTGRES_PASSWORD` | `kronyka_secret` | Database password |
 | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://postgres:5432/kronyka` | Database JDBC URL |
-| `JWT_SECRET` | *(Default 32-char key)* | Secret key used to sign JWT tokens (change in production) |
+| `JWT_SECRET` | *(required, no default)* | HMAC key for JWT, at least 32 bytes; startup fails without it (`openssl rand -base64 48`) |
 | `JWT_EXPIRATION` | `86400` | Token expiration time in seconds (default: 24 hours) |
 | `KRONYKA_AUCTION_SETTLEMENT_ENABLED` | `true` | Turn the background settlement worker on or off |
 | `KRONYKA_AUCTION_SETTLEMENT_FIXED_DELAY_MS` | `5000` | How often the worker checks for ended auctions (ms) |

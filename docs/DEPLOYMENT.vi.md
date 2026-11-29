@@ -83,7 +83,7 @@ Các biến này được khai báo mẫu trong `.env.example` và truyền vào
 | `POSTGRES_USER` | `kronyka` | Tên người dùng database |
 | `POSTGRES_PASSWORD` | `kronyka_secret` | Mật khẩu database |
 | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://postgres:5432/kronyka` | Chuỗi kết nối JDBC tới PostgreSQL |
-| `JWT_SECRET` | *(Chuỗi khóa 32 ký tự)* | Khóa bí mật ký token JWT (nhớ đổi khi lên production) |
+| `JWT_SECRET` | *(bắt buộc, không có mặc định)* | Khóa HMAC ký JWT, tối thiểu 32 byte; thiếu thì app không khởi động (`openssl rand -base64 48`) |
 | `JWT_EXPIRATION` | `86400` | Thời hạn của token JWT tính bằng giây (mặc định 24h) |
 | `KRONYKA_AUCTION_SETTLEMENT_ENABLED` | `true` | Bật hoặc tắt tiến trình chạy ngầm chốt đấu giá |
 | `KRONYKA_AUCTION_SETTLEMENT_FIXED_DELAY_MS` | `5000` | Chu kỳ quét kiểm tra phiên đấu giá đã kết thúc (mili giây) |

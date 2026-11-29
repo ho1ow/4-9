@@ -23,8 +23,7 @@ class CachingAuctionRepository(
     private val cache: AuctionCache,
 ) : AuctionRepository {
 
-    override fun findById(id: Uuid): Auction? =
-        cache.get(id) ?: delegate.findById(id)?.also(cache::put)
+    override fun findById(id: Uuid): Auction? = cache.getOrLoad(id) { delegate.findById(id) }
 
     override fun findAll(type: AuctionType?, status: AuctionStatus?, offset: Long, limit: Int): AuctionPage {
         val key = "${type}|${status}|${offset}|${limit}"

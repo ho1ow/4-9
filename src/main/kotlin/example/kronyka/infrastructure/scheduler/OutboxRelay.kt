@@ -5,7 +5,14 @@ import example.kronyka.infrastructure.cache.AuctionCache
 import example.kronyka.infrastructure.config.FeatureFlagKeys
 import example.kronyka.infrastructure.redis.RedisKeys
 import example.kronyka.infrastructure.resilience.ResilientCall
+import example.kronyka.infrastructure.observability.MetricNames
+import io.micrometer.core.instrument.Gauge
+import io.micrometer.core.instrument.MeterRegistry
 import org.slf4j.LoggerFactory
+import java.util.concurrent.atomic.AtomicLong
+import java.util.function.Supplier
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.data.redis.core.StringRedisTemplate
@@ -28,9 +35,30 @@ class OutboxRelay(
     private val redis: ObjectProvider<StringRedisTemplate>,
     private val resilientCall: ResilientCall,
     transactionManager: PlatformTransactionManager,
+    meterRegistry: ObjectProvider<MeterRegistry>,
 ) {
     private val logger = LoggerFactory.getLogger(OutboxRelay::class.java)
     private val tx = TransactionTemplate(transactionManager)
+    private val pending = AtomicLong(0)
+
+    init {
+        meterRegistry.ifAvailable?.let {
+            Gauge.builder(MetricNames.OUTBOX_PENDING, Supplier<Number> { pending.get() }).register(it)
+        }
+    }
+
+    /** Monitoring: refreshes `kronyka_outbox_pending` (alert KronykaOutboxBacklog). */
+    @Scheduled(fixedDelayString = "\${kronyka.outbox.metrics-delay-ms:10000}", initialDelayString = "\${kronyka.outbox.initial-delay-ms:5000}")
+    fun refreshPendingGauge() {
+        runCatching { tx.execute { outboxRepository.countPending() } }.getOrNull()?.let(pending::set)
+    }
+
+    /** Retention: published events are only needed for debugging; keep one hour. */
+    @Scheduled(fixedDelayString = "\${kronyka.outbox.cleanup-delay-ms:60000}", initialDelayString = "\${kronyka.outbox.initial-delay-ms:5000}")
+    fun cleanup() {
+        val removed = tx.execute { outboxRepository.deletePublishedBefore(Clock.System.now() - 1.hours) } ?: 0
+        if (removed > 0) logger.info("Deleted {} published outbox event(s)", removed)
+    }
 
     @Scheduled(fixedDelayString = "\${kronyka.outbox.relay-delay-ms:200}", initialDelayString = "\${kronyka.outbox.initial-delay-ms:5000}")
     fun relay() {

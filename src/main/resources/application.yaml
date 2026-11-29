@@ -25,8 +25,9 @@ spring:
       # Redis is optional (cache, Dutch gate, pub/sub). Short timeouts so an outage degrades fast.
       host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
-      timeout: 200ms
-      connect-timeout: 500ms
+      # 500 ms: 200 ms timed out under a 500-request flash burst on 2 CPUs (measured).
+      timeout: 500ms
+      connect-timeout: 1s
 
 jwt:
   # B2 (V1): no default. Startup fails unless JWT_SECRET (>= 32 bytes) is provided.

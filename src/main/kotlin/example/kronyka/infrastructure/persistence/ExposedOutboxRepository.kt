@@ -20,6 +20,8 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
 import org.jetbrains.exposed.v1.core.vendors.PostgreSQLDialect
+import org.jetbrains.exposed.v1.core.lessEq
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
@@ -76,6 +78,13 @@ class ExposedOutboxRepository : OutboxRepository {
         if (ids.isEmpty()) return
         OutboxTable.update({ OutboxTable.id inList ids }) { it[publishedAt] = Clock.System.now() }
     }
+
+    @Transactional(readOnly = false)
+    override fun countPending(): Long = OutboxTable.selectAll().where { OutboxTable.publishedAt.isNull() }.count()
+
+    @Transactional
+    override fun deletePublishedBefore(before: Instant): Int =
+        OutboxTable.deleteWhere { OutboxTable.publishedAt lessEq before }
 
     private fun AuctionEvent.type(): String = when (this) {
         is AuctionSold -> "AuctionSold"

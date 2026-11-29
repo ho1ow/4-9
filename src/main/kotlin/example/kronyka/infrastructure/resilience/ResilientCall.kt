@@ -39,8 +39,8 @@ class FallbackOnErrorCall(private val meterRegistry: MeterRegistry?) : Resilient
 }
 
 /**
- * C6: Resilience4j circuit breaker per call name. After 50% failures over the last 20 calls the
- * breaker opens for 5 s: calls go straight to the fallback without waiting for Redis timeouts.
+ * C6: Resilience4j circuit breaker per call name. After 50% failures (or calls slower than 500 ms)
+ * over the last 20 calls the breaker opens for 5 s: calls go straight to the fallback without waiting for Redis timeouts.
  */
 class CircuitBreakerCall(private val meterRegistry: MeterRegistry?) : ResilientCall {
     private val logger = LoggerFactory.getLogger(CircuitBreakerCall::class.java)
@@ -50,7 +50,7 @@ class CircuitBreakerCall(private val meterRegistry: MeterRegistry?) : ResilientC
             .slidingWindowSize(20)
             .minimumNumberOfCalls(5)
             .failureRateThreshold(50f)
-            .slowCallDurationThreshold(Duration.ofMillis(200))
+            .slowCallDurationThreshold(Duration.ofMillis(500))
             .slowCallRateThreshold(80f)
             .waitDurationInOpenState(Duration.ofSeconds(5))
             .permittedNumberOfCallsInHalfOpenState(3)
