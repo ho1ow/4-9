@@ -31,7 +31,8 @@ class AuctionService(
         auctionRepository.findById(auctionId) ?: throw AuctionNotFoundException()
 
     fun cancelAuction(auctionId: Uuid, userId: Uuid): Auction {
-        val auction = getAuction(auctionId)
+        //A1: sử dụng khóa FOR UPDATE khi cancel auction
+        val auction = auctionRepository.findByIdForUpdate(auctionId) ?: throw AuctionNotFoundException()
 
         // Only the seller can cancel their auction
         if (auction.sellerId != userId) {

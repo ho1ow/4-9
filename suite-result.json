@@ -1,0 +1,632 @@
+[
+ {
+  "group": "1. Auth",
+  "name": "register hợp lệ -> 201",
+  "ok": true,
+  "detail": "[201] {\"code\":1000,\"result\":{\"user_id\":\"01a232b6-2491-716b-9ec0-906ca4dbb145\",\"username\":\"evejayuhctk\",\"fu",
+  "ref": ""
+ },
+ {
+  "group": "1. Auth",
+  "name": "register trùng username -> 409",
+  "ok": true,
+  "detail": "[409] {\"code\":1001,\"message\":\"Username 'evejayuhctk' is already taken\"}",
+  "ref": ""
+ },
+ {
+  "group": "1. Auth",
+  "name": "register username 2 ký tự -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":1005,\"message\":\"username: Username must be between 3 and 50 characters\"}",
+  "ref": ""
+ },
+ {
+  "group": "1. Auth",
+  "name": "register password 5 ký tự -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":1005,\"message\":\"password: Password must be at least 6 characters\"}",
+  "ref": ""
+ },
+ {
+  "group": "1. Auth",
+  "name": "register thiếu full_name -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":1005,\"message\":\"fullName: Full name is required\"}",
+  "ref": ""
+ },
+ {
+  "group": "1. Auth",
+  "name": "login đúng -> 200 + access_token",
+  "ok": true,
+  "detail": "[200] {\"code\":1000,\"result\":{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMzJiNi0y",
+  "ref": ""
+ },
+ {
+  "group": "1. Auth",
+  "name": "login sai mật khẩu -> 401",
+  "ok": true,
+  "detail": "[401] {\"code\":1002,\"message\":\"Invalid username or password\"}",
+  "ref": ""
+ },
+ {
+  "group": "1. Auth",
+  "name": "login user không tồn tại -> 401",
+  "ok": true,
+  "detail": "[401] {\"code\":1002,\"message\":\"Invalid username or password\"}",
+  "ref": ""
+ },
+ {
+  "group": "1. Auth",
+  "name": "GET /me có token -> 200 đúng user",
+  "ok": true,
+  "detail": "[200] {\"code\":1000,\"result\":{\"user_id\":\"01a232b6-20e0-73d1-a9e4-f9f7f0f1e62a\",\"username\":\"aliceizbsvykl\",\"",
+  "ref": ""
+ },
+ {
+  "group": "1. Auth",
+  "name": "GET /me không token -> 401",
+  "ok": true,
+  "detail": "[401] {\"code\":1004,\"message\":\"Unauthenticated or invalid token\"}",
+  "ref": ""
+ },
+ {
+  "group": "1. Auth",
+  "name": "username khác hoa/thường phải bị coi là trùng -> 409",
+  "ok": false,
+  "detail": "[201] {\"code\":1000,\"result\":{\"user_id\":\"01a232b6-2736-7559-996c-aacfeed85195\",\"username\":\"EVEJAYUHCTK\",\"fu",
+  "ref": "V18"
+ },
+ {
+  "group": "1. Auth",
+  "name": "full_name 5000 ký tự -> 400 do validation (không lộ cột DB)",
+  "ok": false,
+  "detail": "[400] {\"code\":1007,\"message\":\"Value can't be stored to database column because exceeds length (5000 > 100)",
+  "ref": "V8"
+ },
+ {
+  "group": "1. Auth",
+  "name": "thời gian login user có/không tồn tại tương đương (< 3x)",
+  "ok": false,
+  "detail": "không tồn tại 22.3 ms vs có tồn tại 90.1 ms",
+  "ref": "V5"
+ },
+ {
+  "group": "2. JWT",
+  "name": "alg=none -> 401",
+  "ok": true,
+  "detail": "[401] {\"code\":1004,\"message\":\"Unauthenticated or invalid token\"}",
+  "ref": ""
+ },
+ {
+  "group": "2. JWT",
+  "name": "token hết hạn -> 401",
+  "ok": true,
+  "detail": "[401] {\"code\":1004,\"message\":\"Unauthenticated or invalid token\"}",
+  "ref": ""
+ },
+ {
+  "group": "2. JWT",
+  "name": "chữ ký bị sửa -> 401",
+  "ok": true,
+  "detail": "[401] {\"code\":1004,\"message\":\"Unauthenticated or invalid token\"}",
+  "ref": ""
+ },
+ {
+  "group": "2. JWT",
+  "name": "token ký bằng secret mặc định trong repo phải bị từ chối -> 401",
+  "ok": false,
+  "detail": "[200] {\"code\":1000,\"result\":{\"user_id\":\"01a232b6-220e-70fb-96c0-fa1950ea706d\",\"username\":\"bobfmydbkjo\",\"fu",
+  "ref": "V1"
+ },
+ {
+  "group": "2. JWT",
+  "name": "token của user không tồn tại khi tạo auction -> 401/404, không 500",
+  "ok": false,
+  "detail": "[500] {\"code\":9999,\"message\":\"org.postgresql.util.PSQLException: ERROR: insert or update on table \\\"auctio",
+  "ref": "V6"
+ },
+ {
+  "group": "2. JWT",
+  "name": "token sai gửi kèm endpoint public (login) vẫn login được",
+  "ok": false,
+  "detail": "[401] {\"code\":1004,\"message\":\"Unauthenticated or invalid token\"}",
+  "ref": "V29"
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "tạo Vickrey hợp lệ -> 201",
+  "ok": true,
+  "detail": "[201] {\"code\":1000,\"result\":{\"auction_id\":\"01a232b6-2a45-7003-ae82-044a9c4a227d\",\"title\":\"v-ixwa\",\"type\":\"",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "tạo Vickrey không token -> 401",
+  "ok": true,
+  "detail": "[401] {\"code\":1004,\"message\":\"Unauthenticated or invalid token\"}",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "mốc thời gian ngược -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":2011,\"message\":\"Invalid auction timeline configuration\"}",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "reserve âm -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":1005,\"message\":\"reservePrice: must be greater than or equal to 0\"}",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "title rỗng -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":1005,\"message\":\"title: must not be blank\"}",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "GET chi tiết (public) -> 200, status COMMIT",
+  "ok": true,
+  "detail": "[200] {\"code\":1000,\"result\":{\"auction_id\":\"01a232b6-2ad2-741d-ac20-35927ab3228a\",\"seller_id\":\"01a232b6-20e",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "commit hợp lệ -> 201",
+  "ok": true,
+  "detail": "[201] {\"code\":1000,\"result\":{\"bid_id\":\"01a232b6-2b09-769a-8949-03de6dcc7ced\",\"auction_id\":\"01a232b6-2ad2-7",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "commit cọc < reserve -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":2008,\"message\":\"Lockup deposit must be greater than or equal to reserve price\"}",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "commit hash sai định dạng -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":1005,\"message\":\"blindHash: blind_hash must be a valid 64-character lowercase or uppercase he",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "seller commit trên phiên của mình -> bị chặn (400/403)",
+  "ok": false,
+  "detail": "[201] {\"code\":1000,\"result\":{\"bid_id\":\"01a232b6-2b61-7395-a9f3-6eef8364d663\",\"auction_id\":\"01a232b6-2ad2-7",
+  "ref": "V2"
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "reveal trong pha commit -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":2006,\"message\":\"Not on reveal phase\"}",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "huỷ khi đã có bid -> 409",
+  "ok": true,
+  "detail": "[409] {\"code\":2004,\"message\":\"Auction cannot be cancelled once bids are committed or auction is closed\"}",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "người khác huỷ -> 403",
+  "ok": true,
+  "detail": "[403] {\"code\":2009,\"message\":\"You are not authorized to perform this action on the auction\"}",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "huỷ phiên chưa có bid -> 200",
+  "ok": true,
+  "detail": "[200] {\"code\":1000,\"result\":{\"auction_id\":\"01a232b6-2ba7-75bc-bb6a-dd6f45b5d7b7\",\"message\":\"Auction cancel",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "huỷ lần 2 -> 400/409",
+  "ok": true,
+  "detail": "[400] {\"code\":2006,\"message\":\"Auction canceled or settled\"}",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "commit vào phiên đã huỷ -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":2006,\"message\":\"Auction is cancelled\"}",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "commit trước giờ bắt đầu -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":2006,\"message\":\"Not in commit phase\"}",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "chi tiết ở pha reveal -> status REVEAL",
+  "ok": true,
+  "detail": "[200] {\"code\":1000,\"result\":{\"auction_id\":\"01a232b6-2c58-715b-ab6e-3fa471b0b1d1\",\"seller_id\":\"01a232b6-20e",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "reveal sai salt -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":2003,\"message\":\"Blind commitment hash mismatch\"}",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "reveal đúng -> 200",
+  "ok": true,
+  "detail": "[200] {\"code\":1000,\"result\":{\"bid_id\":\"01a232b6-2d23-7565-b78a-b469aa6612a3\",\"actual_bid\":500,\"is_revealed",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "reveal lại (replay) không đổi kết quả -> 200/400/409",
+  "ok": true,
+  "detail": "[200] {\"code\":1000,\"result\":{\"bid_id\":\"01a232b6-2d23-7565-b78a-b469aa6612a3\",\"actual_bid\":500,\"is_revealed",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "reveal khi không có bid -> 404",
+  "ok": true,
+  "detail": "[404] {\"code\":2005,\"message\":\"Bid not found for this auction\"}",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "reveal bằng giá cũ sau khi commit lại -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":2003,\"message\":\"Blind commitment hash mismatch\"}",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "commit trong pha reveal -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":2006,\"message\":\"Not in commit phase\"}",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "settle: 1 bid 500 -> trả reserve 100",
+  "ok": true,
+  "detail": "status=SETTLED winner=bob price=100",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "settle: 500 vs 300 -> trả 300",
+  "ok": true,
+  "detail": "status=SETTLED winner=bob price=300",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "settle: 500 vs 50 (<reserve) -> trả 100",
+  "ok": true,
+  "detail": "status=SETTLED winner=bob price=100",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "settle: không bid -> SETTLED, không winner",
+  "ok": true,
+  "detail": "status=SETTLED winner=None price=None",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "settle: bid 900 không reveal bị loại -> carol thắng giá 100",
+  "ok": true,
+  "detail": "status=SETTLED winner=carol price=100",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "settle: hoà 400/400 -> người commit trước thắng giá 400",
+  "ok": true,
+  "detail": "status=SETTLED winner=bob price=400",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "settle: commit lại 200->600 -> thắng, trả 300",
+  "ok": true,
+  "detail": "status=SETTLED winner=bob price=300",
+  "ref": ""
+ },
+ {
+  "group": "3. Vickrey",
+  "name": "response public không lộ second_bidder_id",
+  "ok": false,
+  "detail": "",
+  "ref": "V14"
+ },
+ {
+  "group": "4. Dutch",
+  "name": "tạo Dutch hợp lệ -> 201",
+  "ok": true,
+  "detail": "[201] {\"code\":1000,\"result\":{\"auction_id\":\"e6875c25-5fe3-429c-8f30-43f2e2c876f9\",\"title\":\"d-hgxh\",\"type\":\"",
+  "ref": ""
+ },
+ {
+  "group": "4. Dutch",
+  "name": "floor > start -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":1007,\"message\":\"Invalid floor price\"}",
+  "ref": ""
+ },
+ {
+  "group": "4. Dutch",
+  "name": "step_interval = 0 -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":1005,\"message\":\"stepIntervalSeconds: must be greater than 0\"}",
+  "ref": ""
+ },
+ {
+  "group": "4. Dutch",
+  "name": "end < start -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":1007,\"message\":\"End time must be after start time\"}",
+  "ref": ""
+ },
+ {
+  "group": "4. Dutch",
+  "name": "floor = 0 (bán giá 0) phải bị chặn -> 400",
+  "ok": false,
+  "detail": "[201] {\"code\":1000,\"result\":{\"auction_id\":\"85e8d540-42d9-4542-a904-c6611d21d639\",\"title\":\"d-ztac\",\"type\":\"",
+  "ref": "V27"
+ },
+ {
+  "group": "4. Dutch",
+  "name": "giá giảm theo thời gian (t0=1000, sau ~4s giảm 200)",
+  "ok": true,
+  "detail": "p0=1000 p1=800",
+  "ref": ""
+ },
+ {
+  "group": "4. Dutch",
+  "name": "seller tự mua -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":2006,\"message\":\"Seller cannot buy their own auction\"}",
+  "ref": ""
+ },
+ {
+  "group": "4. Dutch",
+  "name": "mua không token -> 401",
+  "ok": true,
+  "detail": "[401] {\"code\":1004,\"message\":\"Unauthenticated or invalid token\"}",
+  "ref": ""
+ },
+ {
+  "group": "4. Dutch",
+  "name": "mua -> 200, SOLD, final_price = giá hiện tại",
+  "ok": true,
+  "detail": "[200] {\"code\":1000,\"result\":{\"auction_id\":\"37657039-9862-4e14-9c50-8e1906e65221\",\"winner_id\":\"01a232b6-220",
+  "ref": ""
+ },
+ {
+  "group": "4. Dutch",
+  "name": "mua lại phiên đã bán -> 409",
+  "ok": true,
+  "detail": "[409] {\"code\":2012,\"message\":\"Dutch auction has already been sold\"}",
+  "ref": ""
+ },
+ {
+  "group": "4. Dutch",
+  "name": "seller huỷ phiên đã bán -> 400/409",
+  "ok": true,
+  "detail": "[400] {\"code\":2006,\"message\":\"Auction canceled or settled\"}",
+  "ref": ""
+ },
+ {
+  "group": "4. Dutch",
+  "name": "mua trước giờ bắt đầu -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":2006,\"message\":\"Dutch auction is outside its active window\"}",
+  "ref": ""
+ },
+ {
+  "group": "4. Dutch",
+  "name": "seller huỷ Dutch chưa bán -> 200",
+  "ok": true,
+  "detail": "[200] {\"code\":1000,\"result\":{\"auction_id\":\"d7aef506-dbb5-40c1-984d-010091237249\",\"message\":\"Auction cancel",
+  "ref": ""
+ },
+ {
+  "group": "4. Dutch",
+  "name": "mua Dutch đã huỷ -> 400/409",
+  "ok": true,
+  "detail": "[400] {\"code\":2006,\"message\":\"Dutch auction is not active\"}",
+  "ref": ""
+ },
+ {
+  "group": "4. Dutch",
+  "name": "/price của Vickrey -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":2006,\"message\":\"Auction is not a Dutch auction\"}",
+  "ref": ""
+ },
+ {
+  "group": "4. Dutch",
+  "name": "buy-dutch trên Vickrey -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":2006,\"message\":\"Auction is not a Dutch auction\"}",
+  "ref": ""
+ },
+ {
+  "group": "4. Dutch",
+  "name": "commit trên Dutch -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":2007,\"message\":\"Invalid auction type for this operation\"}",
+  "ref": ""
+ },
+ {
+  "group": "5. List & input",
+  "name": "list mặc định -> 200",
+  "ok": true,
+  "detail": "[200] {\"code\":1000,\"result\":{\"total\":15,\"items\":[{\"auction_id\":\"d7aef506-dbb5-40c1-984d-010091237249\",\"sel",
+  "ref": ""
+ },
+ {
+  "group": "5. List & input",
+  "name": "list type=DUTCH chỉ trả Dutch",
+  "ok": true,
+  "detail": "[200] {\"code\":1000,\"result\":{\"total\":4,\"items\":[{\"auction_id\":\"d7aef506-dbb5-40c1-984d-010091237249\",\"sell",
+  "ref": ""
+ },
+ {
+  "group": "5. List & input",
+  "name": "list size=5 trả <= 5",
+  "ok": true,
+  "detail": "[200] {\"code\":1000,\"result\":{\"total\":15,\"items\":[{\"auction_id\":\"d7aef506-dbb5-40c1-984d-010091237249\",\"sel",
+  "ref": ""
+ },
+ {
+  "group": "5. List & input",
+  "name": "list size=1000 -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":1007,\"message\":\"Size must be between 1 and 100\"}",
+  "ref": ""
+ },
+ {
+  "group": "5. List & input",
+  "name": "list page=-1 -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":1007,\"message\":\"Page must be zero or greater\"}",
+  "ref": ""
+ },
+ {
+  "group": "5. List & input",
+  "name": "list page rất lớn bị giới hạn -> 400",
+  "ok": false,
+  "detail": "[200] {\"code\":1000,\"result\":{\"total\":15,\"items\":[]}}",
+  "ref": "V13"
+ },
+ {
+  "group": "5. List & input",
+  "name": "id không phải UUID -> 400",
+  "ok": true,
+  "detail": "[400] {\"code\":1007,\"message\":\"Invalid value for parameter 'id'\"}",
+  "ref": ""
+ },
+ {
+  "group": "5. List & input",
+  "name": "id không tồn tại -> 404",
+  "ok": true,
+  "detail": "[404] {\"code\":2001,\"message\":\"Auction not found\"}",
+  "ref": ""
+ },
+ {
+  "group": "5. List & input",
+  "name": "JSON hỏng -> 400 không phản chiếu input",
+  "ok": false,
+  "detail": "[400] {\"code\":1006,\"message\":\"Unexpected JSON token at offset 22: Expected quotation mark '\\\"', but had 'E",
+  "ref": "V20"
+ },
+ {
+  "group": "5. List & input",
+  "name": "JSON không chuẩn (không ngoặc kép) bị từ chối -> 400",
+  "ok": false,
+  "detail": "[200] {\"code\":1000,\"result\":{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMzJiNi0y",
+  "ref": "V19"
+ },
+ {
+  "group": "5. List & input",
+  "name": "Content-Type text/plain -> 415",
+  "ok": false,
+  "detail": "[500] {\"code\":9999,\"message\":\"Content-Type 'text/plain;charset=UTF-8' is not supported\"}",
+  "ref": "V21"
+ },
+ {
+  "group": "5. List & input",
+  "name": "path không tồn tại (có token) -> 404",
+  "ok": false,
+  "detail": "[500] {\"code\":9999,\"message\":\"No static resource api/nothing-here for request '/api/nothing-here'.\"}",
+  "ref": "V26"
+ },
+ {
+  "group": "5. List & input",
+  "name": "body 5 MB bị chặn -> 413",
+  "ok": false,
+  "detail": "[401] {\"code\":1002,\"message\":\"Invalid username or password\"}",
+  "ref": "V8"
+ },
+ {
+  "group": "6. Infra",
+  "name": "/actuator/health public -> 200",
+  "ok": true,
+  "detail": "[200] {\"groups\":[\"liveness\",\"readiness\"],\"status\":\"UP\"}",
+  "ref": ""
+ },
+ {
+  "group": "6. Infra",
+  "name": "/actuator/env -> 401/404",
+  "ok": true,
+  "detail": "[401] {\"code\":1004,\"message\":\"Unauthenticated or invalid token\"}",
+  "ref": ""
+ },
+ {
+  "group": "6. Infra",
+  "name": "/actuator/heapdump -> 401/404",
+  "ok": true,
+  "detail": "[401] {\"code\":1004,\"message\":\"Unauthenticated or invalid token\"}",
+  "ref": ""
+ },
+ {
+  "group": "6. Infra",
+  "name": "health không lộ chi tiết cho user thường",
+  "ok": false,
+  "detail": "[200] {\"components\":{\"db\":{\"details\":{\"database\":\"PostgreSQL\",\"validationQuery\":\"isValid()\"},\"status\":\"UP\"",
+  "ref": "V25"
+ },
+ {
+  "group": "6. Infra",
+  "name": "Scalar/OpenAPI tắt ở môi trường prod",
+  "ok": false,
+  "detail": "[200] {\"openapi\":\"3.1.0\",\"info\":{\"title\":\"Kronyka Auction API\",\"description\":\"# Kronyka High-Performance A",
+  "ref": "V16"
+ },
+ {
+  "group": "7. Race",
+  "name": "30 người mua Dutch cùng lúc -> đúng 1×200, còn lại 409",
+  "ok": true,
+  "detail": "{409: 29, 200: 1}",
+  "ref": ""
+ },
+ {
+  "group": "7. Race",
+  "name": "20 register cùng username -> 1×201, 19×409 (không 500)",
+  "ok": false,
+  "detail": "{500: 16, 409: 3, 201: 1}",
+  "ref": "C4"
+ },
+ {
+  "group": "7. Race",
+  "name": "huỷ ‖ commit: không bao giờ vừa huỷ vừa nhận bid",
+  "ok": true,
+  "detail": "0/20 lần phiên CANCELLED vẫn có bid",
+  "ref": "C2"
+ },
+ {
+  "group": "7. Race",
+  "name": "1 bidder commit 10 lần cùng lúc -> mọi response cùng 1 bid_id",
+  "ok": false,
+  "detail": "8 bid_id khác nhau",
+  "ref": "V28"
+ }
+]

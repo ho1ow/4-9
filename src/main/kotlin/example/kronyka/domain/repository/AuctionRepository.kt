@@ -25,4 +25,12 @@ interface AuctionRepository {
         sellerId: Uuid,
         expectedVersion: Long
     ): Boolean
+
+    // ---------------------------------------------------------------- Phase 2
+
+    // A1: exclusive row lock (cancel)
+    fun findByIdForUpdate(id: Uuid): Auction? = findById(id)
+
+    // A1: shared row lock (commit)
+    fun findByIdForShare(id: Uuid): Auction? = findById(id)
 }

@@ -1,5 +1,12 @@
 package example.kronyka.infrastructure.persistence
 
+import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
+import org.jetbrains.exposed.v1.core.vendors.PostgreSQLDialect
+import org.jetbrains.exposed.v1.jdbc.Query
+import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
+import org.jetbrains.exposed.v1.jdbc.updateReturning
+import org.jetbrains.exposed.v1.core.plus
+import org.jetbrains.exposed.v1.core.less
 import example.kronyka.domain.model.Auction
 import example.kronyka.domain.model.AuctionPage
 import example.kronyka.domain.model.AuctionStatus
@@ -215,4 +222,29 @@ class ExposedAuctionRepository : AuctionRepository {
             .orderBy(AuctionTable.revealEndTime, SortOrder.ASC)
             .limit(limit)
             .map { it.toDomain() as VickreyAuction }
+
+    // ---------------------------------------------------------------- Phase 2
+
+    
+
+    // A1: exclusive row lock for cancel
+    @Transactional
+    override fun findByIdForUpdate(id: Uuid): Auction? =
+        AuctionTable.selectAll().where { AuctionTable.id eq id }
+            .forUpdate(ForUpdateOption.ForUpdate)
+            .singleOrNull()
+            ?.toDomain()
+
+    // A1: shared row lock for commit (FOR SHARE on PostgreSQL; H2 has no FOR SHARE)
+    @Transactional
+    override fun findByIdForShare(id: Uuid): Auction? =
+        AuctionTable.selectAll().where { AuctionTable.id eq id }
+            .forUpdate(
+                if (TransactionManager.current().db.dialect is PostgreSQLDialect)
+                    ForUpdateOption.PostgreSQL.ForShare()
+                else
+                    ForUpdateOption.ForUpdate
+            )
+            .singleOrNull()
+            ?.toDomain()
 }

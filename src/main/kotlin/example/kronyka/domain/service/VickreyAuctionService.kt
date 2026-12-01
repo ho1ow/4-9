@@ -110,7 +110,9 @@ class VickreyAuctionService(
                   blindHash: String,
                   lockupDeposit: Long
     ): VickreyBid {
-        val auction = getVickreyAuction(auctionId)
+        // A1: sử dụng khóa FOR SHARE khi commit bid
+        val locked = auctionRepository.findByIdForShare(auctionId) ?: throw AuctionNotFoundException()
+        val auction = locked as? VickreyAuction ?: throw InvalidAuctionTypeException()
         val currentTime = Clock.System.now()
         auction.ensureCommitPhase(currentTime)
 

@@ -51,6 +51,10 @@ class CachingAuctionRepository(
         delegate.tryCancelDutchAuction(auctionId, sellerId, expectedVersion)
             .also { if (it) evictAll(auctionId) }
 
+    // A1: gọi thẳng repository thật vì cache có thể bị cũ
+    override fun findByIdForUpdate(id: Uuid): Auction? = delegate.findByIdForUpdate(id).also { evictAll(id) }
+    override fun findByIdForShare(id: Uuid): Auction? = delegate.findByIdForShare(id)
+
     private fun evictAll(auctionId: Uuid) {
         cache.evict(auctionId)
         cache.evictLists()
