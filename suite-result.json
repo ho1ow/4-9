@@ -3,14 +3,14 @@
   "group": "1. Auth",
   "name": "register hợp lệ -> 201",
   "ok": true,
-  "detail": "[201] {\"code\":1000,\"result\":{\"user_id\":\"01a232b6-2491-716b-9ec0-906ca4dbb145\",\"username\":\"evejayuhctk\",\"fu",
+  "detail": "[201] {\"code\":1000,\"result\":{\"user_id\":\"01a23302-3512-710d-aabe-d1e08dc14aa1\",\"username\":\"eveeistkoyl\",\"fu",
   "ref": ""
  },
  {
   "group": "1. Auth",
   "name": "register trùng username -> 409",
   "ok": true,
-  "detail": "[409] {\"code\":1001,\"message\":\"Username 'evejayuhctk' is already taken\"}",
+  "detail": "[409] {\"code\":1001,\"message\":\"Username 'eveeistkoyl' is already taken\"}",
   "ref": ""
  },
  {
@@ -38,7 +38,7 @@
   "group": "1. Auth",
   "name": "login đúng -> 200 + access_token",
   "ok": true,
-  "detail": "[200] {\"code\":1000,\"result\":{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMzJiNi0y",
+  "detail": "[200] {\"code\":1000,\"result\":{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMzMwMi0z",
   "ref": ""
  },
  {
@@ -59,7 +59,7 @@
   "group": "1. Auth",
   "name": "GET /me có token -> 200 đúng user",
   "ok": true,
-  "detail": "[200] {\"code\":1000,\"result\":{\"user_id\":\"01a232b6-20e0-73d1-a9e4-f9f7f0f1e62a\",\"username\":\"aliceizbsvykl\",\"",
+  "detail": "[200] {\"code\":1000,\"result\":{\"user_id\":\"01a23302-3110-7282-98a1-76e1b1a00e31\",\"username\":\"alicehwxurawa\",\"",
   "ref": ""
  },
  {
@@ -72,8 +72,8 @@
  {
   "group": "1. Auth",
   "name": "username khác hoa/thường phải bị coi là trùng -> 409",
-  "ok": false,
-  "detail": "[201] {\"code\":1000,\"result\":{\"user_id\":\"01a232b6-2736-7559-996c-aacfeed85195\",\"username\":\"EVEJAYUHCTK\",\"fu",
+  "ok": true,
+  "detail": "[409] {\"code\":1001,\"message\":\"Username 'eveeistkoyl' is already taken\"}",
   "ref": "V18"
  },
  {
@@ -87,7 +87,7 @@
   "group": "1. Auth",
   "name": "thời gian login user có/không tồn tại tương đương (< 3x)",
   "ok": false,
-  "detail": "không tồn tại 22.3 ms vs có tồn tại 90.1 ms",
+  "detail": "không tồn tại 14.5 ms vs có tồn tại 95.5 ms",
   "ref": "V5"
  },
  {
@@ -115,7 +115,7 @@
   "group": "2. JWT",
   "name": "token ký bằng secret mặc định trong repo phải bị từ chối -> 401",
   "ok": false,
-  "detail": "[200] {\"code\":1000,\"result\":{\"user_id\":\"01a232b6-220e-70fb-96c0-fa1950ea706d\",\"username\":\"bobfmydbkjo\",\"fu",
+  "detail": "[200] {\"code\":1000,\"result\":{\"user_id\":\"01a23302-3238-7771-ac65-78b237c7b65a\",\"username\":\"bobeweioqlp\",\"fu",
   "ref": "V1"
  },
  {
@@ -136,7 +136,7 @@
   "group": "3. Vickrey",
   "name": "tạo Vickrey hợp lệ -> 201",
   "ok": true,
-  "detail": "[201] {\"code\":1000,\"result\":{\"auction_id\":\"01a232b6-2a45-7003-ae82-044a9c4a227d\",\"title\":\"v-ixwa\",\"type\":\"",
+  "detail": "[201] {\"code\":1000,\"result\":{\"auction_id\":\"01a23302-3a7d-71e6-a0ad-c9431d3ef009\",\"title\":\"v-tufw\",\"type\":\"",
   "ref": ""
  },
  {
@@ -171,14 +171,14 @@
   "group": "3. Vickrey",
   "name": "GET chi tiết (public) -> 200, status COMMIT",
   "ok": true,
-  "detail": "[200] {\"code\":1000,\"result\":{\"auction_id\":\"01a232b6-2ad2-741d-ac20-35927ab3228a\",\"seller_id\":\"01a232b6-20e",
+  "detail": "[200] {\"code\":1000,\"result\":{\"auction_id\":\"01a23302-3b27-75a5-8fe2-e4d0aea33412\",\"seller_id\":\"01a23302-311",
   "ref": ""
  },
  {
   "group": "3. Vickrey",
   "name": "commit hợp lệ -> 201",
   "ok": true,
-  "detail": "[201] {\"code\":1000,\"result\":{\"bid_id\":\"01a232b6-2b09-769a-8949-03de6dcc7ced\",\"auction_id\":\"01a232b6-2ad2-7",
+  "detail": "[201] {\"code\":1000,\"result\":{\"bid_id\":\"01a23302-3b60-77ef-8a7e-1dd4e1c6e053\",\"auction_id\":\"01a23302-3b27-7",
   "ref": ""
  },
  {
@@ -199,7 +199,7 @@
   "group": "3. Vickrey",
   "name": "seller commit trên phiên của mình -> bị chặn (400/403)",
   "ok": false,
-  "detail": "[201] {\"code\":1000,\"result\":{\"bid_id\":\"01a232b6-2b61-7395-a9f3-6eef8364d663\",\"auction_id\":\"01a232b6-2ad2-7",
+  "detail": "[201] {\"code\":1000,\"result\":{\"bid_id\":\"01a23302-3bd2-72df-87cb-2dff555ff3e5\",\"auction_id\":\"01a23302-3b27-7",
   "ref": "V2"
  },
  {
@@ -227,7 +227,7 @@
   "group": "3. Vickrey",
   "name": "huỷ phiên chưa có bid -> 200",
   "ok": true,
-  "detail": "[200] {\"code\":1000,\"result\":{\"auction_id\":\"01a232b6-2ba7-75bc-bb6a-dd6f45b5d7b7\",\"message\":\"Auction cancel",
+  "detail": "[200] {\"code\":1000,\"result\":{\"auction_id\":\"01a23302-3c2b-7562-b864-c753e249d2ab\",\"message\":\"Auction cancel",
   "ref": ""
  },
  {
@@ -255,7 +255,7 @@
   "group": "3. Vickrey",
   "name": "chi tiết ở pha reveal -> status REVEAL",
   "ok": true,
-  "detail": "[200] {\"code\":1000,\"result\":{\"auction_id\":\"01a232b6-2c58-715b-ab6e-3fa471b0b1d1\",\"seller_id\":\"01a232b6-20e",
+  "detail": "[200] {\"code\":1000,\"result\":{\"auction_id\":\"01a23302-3cd7-72f4-aa10-a2ea6bdac52c\",\"seller_id\":\"01a23302-311",
   "ref": ""
  },
  {
@@ -269,14 +269,14 @@
   "group": "3. Vickrey",
   "name": "reveal đúng -> 200",
   "ok": true,
-  "detail": "[200] {\"code\":1000,\"result\":{\"bid_id\":\"01a232b6-2d23-7565-b78a-b469aa6612a3\",\"actual_bid\":500,\"is_revealed",
+  "detail": "[200] {\"code\":1000,\"result\":{\"bid_id\":\"01a23302-3dc4-71fe-8169-56ff0aa846dd\",\"actual_bid\":500,\"is_revealed",
   "ref": ""
  },
  {
   "group": "3. Vickrey",
   "name": "reveal lại (replay) không đổi kết quả -> 200/400/409",
   "ok": true,
-  "detail": "[200] {\"code\":1000,\"result\":{\"bid_id\":\"01a232b6-2d23-7565-b78a-b469aa6612a3\",\"actual_bid\":500,\"is_revealed",
+  "detail": "[200] {\"code\":1000,\"result\":{\"bid_id\":\"01a23302-3dc4-71fe-8169-56ff0aa846dd\",\"actual_bid\":500,\"is_revealed",
   "ref": ""
  },
  {
@@ -360,7 +360,7 @@
   "group": "4. Dutch",
   "name": "tạo Dutch hợp lệ -> 201",
   "ok": true,
-  "detail": "[201] {\"code\":1000,\"result\":{\"auction_id\":\"e6875c25-5fe3-429c-8f30-43f2e2c876f9\",\"title\":\"d-hgxh\",\"type\":\"",
+  "detail": "[201] {\"code\":1000,\"result\":{\"auction_id\":\"232f219f-2ecd-4821-a1fc-9efc4a047fb7\",\"title\":\"d-hnyd\",\"type\":\"",
   "ref": ""
  },
  {
@@ -388,7 +388,7 @@
   "group": "4. Dutch",
   "name": "floor = 0 (bán giá 0) phải bị chặn -> 400",
   "ok": false,
-  "detail": "[201] {\"code\":1000,\"result\":{\"auction_id\":\"85e8d540-42d9-4542-a904-c6611d21d639\",\"title\":\"d-ztac\",\"type\":\"",
+  "detail": "[201] {\"code\":1000,\"result\":{\"auction_id\":\"e10e633b-d55d-47a0-a8a9-e516af9a7b6d\",\"title\":\"d-xxcb\",\"type\":\"",
   "ref": "V27"
  },
  {
@@ -416,7 +416,7 @@
   "group": "4. Dutch",
   "name": "mua -> 200, SOLD, final_price = giá hiện tại",
   "ok": true,
-  "detail": "[200] {\"code\":1000,\"result\":{\"auction_id\":\"37657039-9862-4e14-9c50-8e1906e65221\",\"winner_id\":\"01a232b6-220",
+  "detail": "[200] {\"code\":1000,\"result\":{\"auction_id\":\"7a00235f-481a-46e9-99ee-fb787b08c7cc\",\"winner_id\":\"01a23302-323",
   "ref": ""
  },
  {
@@ -444,7 +444,7 @@
   "group": "4. Dutch",
   "name": "seller huỷ Dutch chưa bán -> 200",
   "ok": true,
-  "detail": "[200] {\"code\":1000,\"result\":{\"auction_id\":\"d7aef506-dbb5-40c1-984d-010091237249\",\"message\":\"Auction cancel",
+  "detail": "[200] {\"code\":1000,\"result\":{\"auction_id\":\"287546eb-1b0b-48e6-a35a-ae2795d39ec2\",\"message\":\"Auction cancel",
   "ref": ""
  },
  {
@@ -479,21 +479,21 @@
   "group": "5. List & input",
   "name": "list mặc định -> 200",
   "ok": true,
-  "detail": "[200] {\"code\":1000,\"result\":{\"total\":15,\"items\":[{\"auction_id\":\"d7aef506-dbb5-40c1-984d-010091237249\",\"sel",
+  "detail": "[200] {\"code\":1000,\"result\":{\"total\":285,\"items\":[{\"auction_id\":\"287546eb-1b0b-48e6-a35a-ae2795d39ec2\",\"se",
   "ref": ""
  },
  {
   "group": "5. List & input",
   "name": "list type=DUTCH chỉ trả Dutch",
   "ok": true,
-  "detail": "[200] {\"code\":1000,\"result\":{\"total\":4,\"items\":[{\"auction_id\":\"d7aef506-dbb5-40c1-984d-010091237249\",\"sell",
+  "detail": "[200] {\"code\":1000,\"result\":{\"total\":39,\"items\":[{\"auction_id\":\"287546eb-1b0b-48e6-a35a-ae2795d39ec2\",\"sel",
   "ref": ""
  },
  {
   "group": "5. List & input",
   "name": "list size=5 trả <= 5",
   "ok": true,
-  "detail": "[200] {\"code\":1000,\"result\":{\"total\":15,\"items\":[{\"auction_id\":\"d7aef506-dbb5-40c1-984d-010091237249\",\"sel",
+  "detail": "[200] {\"code\":1000,\"result\":{\"total\":285,\"items\":[{\"auction_id\":\"287546eb-1b0b-48e6-a35a-ae2795d39ec2\",\"se",
   "ref": ""
  },
  {
@@ -514,7 +514,7 @@
   "group": "5. List & input",
   "name": "list page rất lớn bị giới hạn -> 400",
   "ok": false,
-  "detail": "[200] {\"code\":1000,\"result\":{\"total\":15,\"items\":[]}}",
+  "detail": "[200] {\"code\":1000,\"result\":{\"total\":285,\"items\":[]}}",
   "ref": "V13"
  },
  {
@@ -542,7 +542,7 @@
   "group": "5. List & input",
   "name": "JSON không chuẩn (không ngoặc kép) bị từ chối -> 400",
   "ok": false,
-  "detail": "[200] {\"code\":1000,\"result\":{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMzJiNi0y",
+  "detail": "[200] {\"code\":1000,\"result\":{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMzMwMi0z",
   "ref": "V19"
  },
  {
@@ -611,8 +611,8 @@
  {
   "group": "7. Race",
   "name": "20 register cùng username -> 1×201, 19×409 (không 500)",
-  "ok": false,
-  "detail": "{500: 16, 409: 3, 201: 1}",
+  "ok": true,
+  "detail": "{409: 19, 201: 1}",
   "ref": "C4"
  },
  {
@@ -626,7 +626,7 @@
   "group": "7. Race",
   "name": "1 bidder commit 10 lần cùng lúc -> mọi response cùng 1 bid_id",
   "ok": false,
-  "detail": "8 bid_id khác nhau",
+  "detail": "6 bid_id khác nhau",
   "ref": "V28"
  }
 ]
