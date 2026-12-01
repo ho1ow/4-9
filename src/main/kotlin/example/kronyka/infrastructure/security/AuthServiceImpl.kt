@@ -15,7 +15,8 @@ class AuthServiceImpl(
 ) : AuthService {
 
     override suspend fun register(username: String, password: String, fullName: String): User {
-        val trimmedUsername = username.trim()
+        // A2: thêm lowercase() để tránh trùng lặp
+        val trimmedUsername = username.trim().lowercase()
         val trimmedFullName = fullName.trim()
 
         require(trimmedUsername.isNotBlank()) { "Username cannot be blank" }
@@ -37,7 +38,8 @@ class AuthServiceImpl(
     }
 
     override suspend fun login(username: String, password: String): User {
-        val trimmedUsername = username.trim()
+        // A2: thêm lowercase() để tránh trùng lặp
+        val trimmedUsername = username.trim().lowercase()
 
         require(trimmedUsername.isNotBlank()) { "Username cannot be blank" }
         require(password.isNotBlank()) { "Password cannot be blank" }

@@ -151,15 +151,15 @@ class AuthServiceImplTest {
     private class FakeUserRepository : UserRepository {
         private val users = mutableListOf<User>()
 
-        override suspend fun findById(id: Uuid): User? = users.find { it.id == id }
+        override fun findById(id: Uuid): User? = users.find { it.id == id }
 
-        override suspend fun findByUsername(username: String): User? =
+        override fun findByUsername(username: String): User? =
             users.find { it.username.equals(username, ignoreCase = true) }
 
-        override suspend fun existsByUsername(username: String): Boolean =
+        override fun existsByUsername(username: String): Boolean =
             users.any { it.username.equals(username, ignoreCase = true) }
 
-        override suspend fun create(username: String, passwordHash: String, fullName: String): User {
+        override fun create(username: String, passwordHash: String, fullName: String): User {
             val user = User(
                 id = Uuid.generateV7(),
                 username = username,
@@ -171,7 +171,7 @@ class AuthServiceImplTest {
             return user
         }
 
-        override suspend fun update(user: User): Boolean {
+        override fun update(user: User): Boolean {
             val index = users.indexOfFirst { it.id == user.id }
             return if (index != -1) {
                 users[index] = user
@@ -179,6 +179,6 @@ class AuthServiceImplTest {
             } else false
         }
 
-        override suspend fun delete(id: Uuid): Boolean = users.removeIf { it.id == id }
+        override fun delete(id: Uuid): Boolean = users.removeIf { it.id == id }
     }
 }
