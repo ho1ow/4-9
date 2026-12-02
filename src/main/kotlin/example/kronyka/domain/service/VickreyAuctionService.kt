@@ -119,7 +119,8 @@ class VickreyAuctionService(
         if (lockupDeposit < auction.reservePrice) throw InvalidDepositException()
 
         val bid = bidRepository.findByAuctionIdAndBidderId(auctionId, bidderId)
-            ?.copy(blindHash = blindHash, lockupDeposit = lockupDeposit)
+            // A3: thay đổi createdAt khi commitBid
+            ?.copy(blindHash = blindHash, lockupDeposit = lockupDeposit, createdAt = currentTime)
             ?: VickreyBid(
                 id = Uuid.generateV7(),
                 auctionId = auction.id,
@@ -128,8 +129,8 @@ class VickreyAuctionService(
                 lockupDeposit = lockupDeposit,
                 createdAt = currentTime
             )
-        bidRepository.upsert(bid)
-        return bid
+        // A3: sử dụng upsertReturning để commit bid và trả về bid mới được upsert
+        return bidRepository.upsertReturning(bid)
     }
 
     fun revealBid(auctionId: Uuid,

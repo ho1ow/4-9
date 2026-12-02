@@ -50,9 +50,9 @@ class ExposedVickreyBidRepository : VickreyBidRepository {
                 VickreyBidTable.auctionId,
                 VickreyBidTable.bidderId
             ),
+            // A3: bỏ createdAt ra khỏi onUpdatExclue để có thể cập nhật createdAt khi commitBid
             onUpdateExclude = listOf(
                 VickreyBidTable.id,
-                VickreyBidTable.createdAt
             )
         ) {
             it[id] = bid.id

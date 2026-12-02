@@ -197,7 +197,8 @@ class ExposedVickreyBidRepositoryTest {
 
         assertSoftly(retrieved) {
             id shouldBe originalId
-            createdAt shouldBe initialTime
+            // A3: kiểm tra createdAt được cập nhật khi commitBid
+            createdAt.toEpochMilliseconds() shouldBe laterTime.toEpochMilliseconds()
             blindHash shouldBe "hash_commit_2_updated"
             lockupDeposit shouldBe 300_000L
         }
