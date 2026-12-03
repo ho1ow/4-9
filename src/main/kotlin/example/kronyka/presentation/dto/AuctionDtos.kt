@@ -95,10 +95,15 @@ fun VickreyBid.toRevealResponse() = RevealBidResponse(
 @Serializable
 data class AuctionPageResponse(
     @field:Schema(description = "Total number of auctions matching query filters", example = "42")
-    val total: Long,
+    val total: Long?,
 
     @field:Schema(description = "List of auction details on the current page")
-    val items: List<AuctionDetailResponse>
+    val items: List<AuctionDetailResponse>,
+
+    // A4: thêm cursor
+    @field:Schema(description = "Cursor for the next page (keyset pagination), absent on the last page")
+    @SerialName("next_cursor")
+    val nextCursor: String? = null
 )
 
 @Schema(description = "Request payload for creating a sealed-bid Vickrey auction")

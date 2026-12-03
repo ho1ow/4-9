@@ -61,7 +61,10 @@ interface AuctionApi {
         @Parameter(description = "Zero-based page index (must be >= 0)", example = "0")
         @RequestParam(defaultValue = "0") page: Int,
         @Parameter(description = "Page size between 1 and 100", example = "20")
-        @RequestParam(defaultValue = "20") size: Int
+        @RequestParam(defaultValue = "20") size: Int,
+        // A4: thêm cursor
+        @Parameter(description = "Keyset cursor from a previous `next_cursor` (when keyset pagination is enabled)")
+        @RequestParam(required = false) cursor: String? = null
     ): ApiResponse<AuctionPageResponse>
 
     @Operation(

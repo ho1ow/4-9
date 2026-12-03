@@ -8,6 +8,7 @@ import org.jetbrains.exposed.v1.jdbc.updateReturning
 import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.core.less
 import example.kronyka.domain.model.Auction
+import example.kronyka.domain.model.AuctionCursor
 import example.kronyka.domain.model.AuctionPage
 import example.kronyka.domain.model.AuctionStatus
 import example.kronyka.domain.model.AuctionType
@@ -80,6 +81,34 @@ private fun ResultRow.toDomain(): Auction =
 class ExposedAuctionRepository : AuctionRepository {
     @Transactional(readOnly = true)
     override fun findAll(type: AuctionType?, status: AuctionStatus?, offset: Long, limit: Int): AuctionPage {
+        val query = filteredQuery(type, status)
+
+        val total = query.count()
+        val items = query
+            .orderBy(AuctionTable.createdAt to SortOrder.DESC, AuctionTable.id to SortOrder.DESC)
+            .limit(limit)
+            .offset(offset)
+            .map { it.toDomain() }
+        return AuctionPage(items, total)
+    }
+
+    // A4: lấy trang tiếp theo bằng cursor
+    @Transactional(readOnly = true)
+    override fun findPageAfter(type: AuctionType?, status: AuctionStatus?, after: AuctionCursor?, limit: Int): List<Auction> {
+        val query = filteredQuery(type, status)
+        after?.let { cursor ->
+            query.andWhere {
+                (AuctionTable.createdAt less cursor.createdAt) or
+                        ((AuctionTable.createdAt eq cursor.createdAt) and (AuctionTable.id less cursor.id))
+            }
+        }
+        return query
+            .orderBy(AuctionTable.createdAt to SortOrder.DESC, AuctionTable.id to SortOrder.DESC)
+            .limit(limit)
+            .map { it.toDomain() }
+    }
+
+    private fun filteredQuery(type: AuctionType?, status: AuctionStatus?): Query {
         val query = AuctionTable.selectAll()
         type?.let { selectedType -> query.andWhere { AuctionTable.type eq selectedType } }
 
@@ -116,14 +145,9 @@ class ExposedAuctionRepository : AuctionRepository {
             }
         }
 
-        val total = query.count()
-        val items = query
-            .orderBy(AuctionTable.createdAt to SortOrder.DESC, AuctionTable.id to SortOrder.DESC)
-            .limit(limit)
-            .offset(offset)
-            .map { it.toDomain() }
-        return AuctionPage(items, total)
+        return query
     }
+
     @Transactional
     override fun findById(id: Uuid): Auction? =
         AuctionTable.selectAll().where {

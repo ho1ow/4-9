@@ -47,6 +47,9 @@ object AuctionTable : Table() {
             type,
             status
         )
+        // A4: tạo thêm index để tăng tốc truy vấn theo createdAt và id 
+        index("idx_auction_created", false, createdAt, id)
+        index("idx_auction_type_created", false, type, createdAt, id)
     }
 
     override val primaryKey = PrimaryKey(id)

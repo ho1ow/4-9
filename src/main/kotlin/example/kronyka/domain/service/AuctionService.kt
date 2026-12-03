@@ -1,5 +1,7 @@
 package example.kronyka.domain.service
 
+import example.kronyka.domain.model.AuctionCursor
+
 import example.kronyka.domain.model.DutchAuction
 import example.kronyka.domain.model.Auction
 import example.kronyka.domain.model.AuctionPage
@@ -24,6 +26,9 @@ class AuctionService(
     ): AuctionPage {
         require(page >= 0) { "Page must be zero or greater" }
         require(size in 1..100) { "Size must be between 1 and 100" }
+
+        // A4: giới hạn page size từ 1 đến 100 và giới hạn tổng số bản ghi truy vấn tối đa là 10000
+        require(page.toLong() * size <= MAX_OFFSET) { "Page too deep, use cursor pagination" }
         return auctionRepository.findAll(type, status, page.toLong() * size, size)
     }
 
@@ -98,5 +103,20 @@ class AuctionService(
 
         auctionRepository.save(cancelledAuction)
         return cancelledAuction
+    }
+
+    // A4: lấy trang tiếp theo bằng cursor và giới hạn page size từ 1 đến 100
+    fun getAuctionsAfter(
+        type: AuctionType? = null,
+        status: AuctionStatus? = null,
+        after: AuctionCursor?,
+        size: Int = 20
+    ): List<Auction> {
+        require(size in 1..100) { "Size must be between 1 and 100" }
+        return auctionRepository.findPageAfter(type, status, after, size)
+    }
+
+    companion object {
+        const val MAX_OFFSET = 10_000L
     }
 }

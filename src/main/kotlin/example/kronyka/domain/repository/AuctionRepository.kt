@@ -1,6 +1,7 @@
 package example.kronyka.domain.repository
 
 import example.kronyka.domain.model.Auction
+import example.kronyka.domain.model.AuctionCursor
 import example.kronyka.domain.model.AuctionPage
 import example.kronyka.domain.model.AuctionStatus
 import example.kronyka.domain.model.AuctionType
@@ -33,4 +34,10 @@ interface AuctionRepository {
 
     // A1: shared row lock (commit)
     fun findByIdForShare(id: Uuid): Auction? = findById(id)
+
+    // A4: lấy trang tiếp theo bằng cursor
+    fun findPageAfter(type: AuctionType?, status: AuctionStatus?, after: AuctionCursor?, limit: Int): List<Auction> =
+        findAll(type, status, 0, Int.MAX_VALUE).items
+            .filter { after == null || it.createdAt < after.createdAt || (it.createdAt == after.createdAt && it.id.toString() < after.id.toString()) }
+            .take(limit)
 }
