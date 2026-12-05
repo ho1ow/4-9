@@ -39,3 +39,11 @@ out/
 ### Kotlin ###
 .kotlin
 _docs/
+
+### Phase 2 notes ###
+phase2-baseline-and-plan.md
+phase2-task-A.md
+phase2-tasks.md
+
+### suite ###
+suite-result.json
