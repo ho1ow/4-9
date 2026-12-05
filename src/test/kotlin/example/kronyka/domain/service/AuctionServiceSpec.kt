@@ -42,9 +42,13 @@ class AuctionServiceSpec : BehaviorSpec({
             service.getAuctions(type = AuctionType.DUTCH).total shouldBe 0L
             service.getAuctions(status = AuctionStatus.CANCELLED).items shouldBe listOf(auctions[0])
         }
-        Then("pages beyond the results are empty without losing the total or overflowing") {
-            service.getAuctions(page = Int.MAX_VALUE, size = 100).items shouldBe emptyList()
-            service.getAuctions(page = Int.MAX_VALUE, size = 100).total shouldBe 3L
+        Then("pages beyond the results are empty without losing the total") {
+            service.getAuctions(page = 99, size = 100).items shouldBe emptyList()
+            service.getAuctions(page = 99, size = 100).total shouldBe 3L
+        }
+
+        Then("pages deeper than the OFFSET limit are rejected (V13: use the cursor instead)") {
+            shouldThrow<IllegalArgumentException> { service.getAuctions(page = Int.MAX_VALUE, size = 100) }
         }
         Then("invalid pagination is rejected") {
             shouldThrow<IllegalArgumentException> { service.getAuctions(page = -1) }

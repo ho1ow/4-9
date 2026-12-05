@@ -12,9 +12,14 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME:kronyka}
     password: ${SPRING_DATASOURCE_PASSWORD:kronyka_secret}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      # A5: tăng connection pool size để tránh bị timeout khi có nhiều request đồng thời
+      maximum-pool-size: ${KRONYKA_DATASOURCE_POOL_SIZE:10}
+      connection-timeout: ${KRONYKA_DATASOURCE_CONNECTION_TIMEOUT_MS:3000}
   exposed:
     generate-ddl: true
-    show-sql: true
+    # A5: tắt show log sql để tránh log quá nhiều, chỉ bật khi debug
+    show-sql: ${KRONYKA_SHOW_SQL:false}
 
 jwt:
   secret: ${JWT_SECRET:kronyka-default-super-secret-hmac-sha256-key-32-chars-minimum!}

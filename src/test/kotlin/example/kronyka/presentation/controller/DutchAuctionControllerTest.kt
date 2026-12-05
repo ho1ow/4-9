@@ -1,6 +1,8 @@
 package example.kronyka.presentation.controller
 
 import com.ninjasquad.springmockk.MockkBean
+import example.kronyka.application.auction.AuctionCommandService
+import example.kronyka.application.auction.AuctionQueryService
 import example.kronyka.domain.model.AuctionStatus
 import example.kronyka.domain.model.AuctionType
 import example.kronyka.domain.model.DutchAuction
@@ -37,7 +39,9 @@ import kotlin.uuid.Uuid
 @Import(
     GlobalExceptionHandler::class,
     WebConfig::class,
-    SecurityConfig::class
+    SecurityConfig::class,
+    AuctionCommandService::class,
+    AuctionQueryService::class,
 )
 class DutchAuctionControllerTest {
 

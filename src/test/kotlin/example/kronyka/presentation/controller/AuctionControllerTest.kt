@@ -1,5 +1,8 @@
 package example.kronyka.presentation.controller
 
+import example.kronyka.application.auction.AuctionCommandService
+import example.kronyka.application.auction.AuctionQueryService
+
 import example.kronyka.domain.service.DutchAuctionService
 import com.ninjasquad.springmockk.MockkBean
 import example.kronyka.domain.model.*
@@ -42,7 +45,10 @@ import kotlin.uuid.Uuid
 )
 @AutoConfigureMockMvc(addFilters = true)
 @AutoConfigureRestTestClient
-@Import(GlobalExceptionHandler::class, WebConfig::class, SecurityConfig::class, JwtTokenProvider::class)
+@Import(
+    GlobalExceptionHandler::class, WebConfig::class, SecurityConfig::class, JwtTokenProvider::class,
+    AuctionCommandService::class, AuctionQueryService::class
+)
 class AuctionControllerTest {
 
     @MockkBean
@@ -890,7 +896,7 @@ class AuctionControllerTest {
             val bidderId = Uuid.generateV7()
             val request = RevealBidRequest(
                 actualBid = 0L,
-                secretSalt = "salt"
+                secretSalt = "salt-0123456789abcdef"
             )
 
             val response = restTestClient.post()
@@ -921,7 +927,7 @@ class AuctionControllerTest {
 
             val request = RevealBidRequest(
                 actualBid = 250_000L,
-                secretSalt = "salt"
+                secretSalt = "salt-0123456789abcdef"
             )
 
             val response = restTestClient.post()
@@ -953,7 +959,7 @@ class AuctionControllerTest {
 
             val request = RevealBidRequest(
                 actualBid = 250_000L,
-                secretSalt = "wrong_salt"
+                secretSalt = "wrong_salt_0123456789"
             )
 
             val response = restTestClient.post()

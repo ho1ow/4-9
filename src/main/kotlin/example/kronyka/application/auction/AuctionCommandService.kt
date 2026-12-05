@@ -2,12 +2,15 @@ package example.kronyka.application.auction
 
 import example.kronyka.domain.model.Auction
 import example.kronyka.domain.model.DutchAuction
+import example.kronyka.domain.model.VickreyAuction
 import example.kronyka.domain.model.VickreyBid
 import example.kronyka.domain.service.AuctionService
 import example.kronyka.domain.service.DutchAuctionService
 import example.kronyka.domain.service.VickreyAuctionService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
@@ -31,15 +34,30 @@ class AuctionCommandService(
     private val dutchAuctionService: DutchAuctionService,
 ) {
     @Transactional
+    fun createVickreyAuction(
+        sellerId: Uuid, title: String, startTime: Instant, reservePrice: Long,
+        commitEndTime: Instant, revealEndTime: Instant,
+    ): VickreyAuction = vickreyAuctionService.createVickreyAuction(
+        sellerId = sellerId, title = title, startTime = startTime, reservePrice = reservePrice,
+        commitEndTime = commitEndTime, revealEndTime = revealEndTime,
+    )
+
+    @Transactional
+    fun createDutchAuction(
+        sellerId: Uuid, title: String, startPrice: Long, floorPrice: Long, stepDecrement: Long,
+        stepIntervalSeconds: Long, startTime: Instant, endTime: Instant,
+    ): DutchAuction = dutchAuctionService.createDutchAuction(
+        sellerId = sellerId, title = title, startPrice = startPrice, floorPrice = floorPrice,
+        stepDecrement = stepDecrement, stepIntervalSeconds = stepIntervalSeconds,
+        startTime = startTime, endTime = endTime,
+    )
+
+    @Transactional
     fun cancelAuction(auctionId: Uuid, sellerId: Uuid): Auction =
-        // TODO(A1): SELECT ... FOR UPDATE on the auction row so cancel waits for in-flight commits (fixes C2).
         auctionService.cancelAuction(auctionId = auctionId, userId = sellerId)
 
     @Transactional
     fun commitBid(auctionId: Uuid, bidderId: Uuid, blindHash: String, lockupDeposit: Long): VickreyBid =
-        // TODO(A1): SELECT ... FOR SHARE on the auction row: blocks a concurrent cancel but lets
-        // commits from different bidders run in parallel (no hot-row serialization).
-        // TODO(A3): return the persisted row via ON CONFLICT ... RETURNING (fixes V28).
         vickreyAuctionService.commitBid(auctionId, bidderId, blindHash, lockupDeposit)
 
     @Transactional
@@ -48,6 +66,5 @@ class AuctionCommandService(
 
     @Transactional
     fun buyDutch(auctionId: Uuid, buyerId: Uuid): DutchAuction =
-        // TODO(C5): consult DutchPurchaseGate before touching the database.
         dutchAuctionService.buyNow(auctionId = auctionId, buyerId = buyerId)
 }
