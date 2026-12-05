@@ -1,6 +1,7 @@
 package example.kronyka.infrastructure.cache
 
 import example.kronyka.domain.model.Auction
+import example.kronyka.domain.model.AuctionCursor
 import example.kronyka.domain.model.AuctionPage
 import example.kronyka.domain.model.AuctionStatus
 import example.kronyka.domain.model.AuctionType
@@ -21,17 +22,19 @@ class CachingAuctionRepository(
     private val cache: AuctionCache,
 ) : AuctionRepository {
 
-    override fun findById(id: Uuid): Auction? =
-        cache.get(id) ?: delegate.findById(id)?.also(cache::put)
+    override fun findById(id: Uuid): Auction? = cache.getOrLoad(id) { delegate.findById(id) }
 
-    override fun findAll(type: AuctionType?, status: AuctionStatus?, offset: Long, limit: Int): AuctionPage =
-        // TODO(A6): cache hot list pages (page 0..9) with a short TTL (1-2 s).
-        delegate.findAll(type, status, offset, limit)
+    override fun findAll(type: AuctionType?, status: AuctionStatus?, offset: Long, limit: Int): AuctionPage {
+        val key = "${type}|${status}|${offset}|${limit}"
+        return cache.getPage(key) ?: delegate.findAll(type, status, offset, limit).also { cache.putPage(key, it) }
+    }
+
+    override fun findPageAfter(type: AuctionType?, status: AuctionStatus?, after: AuctionCursor?, limit: Int): List<Auction> =
+        delegate.findPageAfter(type, status, after, limit)
 
     override fun save(auction: Auction) {
         delegate.save(auction)
-        cache.evict(auction.id)
-        cache.evictLists()
+        evictAll(auction.id)
     }
 
     override fun findExpiredUnsettledVickreyAuctions(beforeTime: Instant, limit: Int): List<VickreyAuction> =

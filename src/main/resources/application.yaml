@@ -31,6 +31,10 @@ kronyka:
       enabled: ${KRONYKA_AUCTION_SETTLEMENT_ENABLED:true}
       fixed-delay-ms: ${KRONYKA_AUCTION_SETTLEMENT_FIXED_DELAY_MS:5000}
       batch-size: ${KRONYKA_AUCTION_SETTLEMENT_BATCH_SIZE:50}
+    # A6: cache hot list pages (page 0..9) with a short TTL (1-2 s).
+  cache:
+    detail-ttl-ms: ${KRONYKA_CACHE_DETAIL_TTL_MS:5000}
+    list-ttl-ms: ${KRONYKA_CACHE_LIST_TTL_MS:1000}
 
 # Phase 2 feature toggles (see docs/phase2/STRUCTURE.md). false = Phase 1 behaviour.
 kronyka.feature:
@@ -46,7 +50,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       show-details: when-authorized

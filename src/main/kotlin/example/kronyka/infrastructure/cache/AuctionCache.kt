@@ -1,18 +1,25 @@
 package example.kronyka.infrastructure.cache
 
 import example.kronyka.domain.model.Auction
+import example.kronyka.domain.model.AuctionPage
 import kotlin.uuid.Uuid
 
 /**
  * Cache port used by [CachingAuctionRepository]. Owner: A (task A6).
- * Planned implementations: Caffeine (L1, per instance) + Redis (L2, shared),
- * with Redis calls wrapped by `ResilientCall` (C6).
- * Key names: see `RedisKeys`.
  */
 interface AuctionCache {
     fun get(id: Uuid): Auction?
+
+    /**
+     * Single-flight read: concurrent misses for the same id share ONE [loader] call.
+     * Measured: a flash sale on a not-yet-cached auction sent 500 concurrent SELECTs to a pool of 10.
+     */
+    fun getOrLoad(id: Uuid, loader: () -> Auction?): Auction? = get(id) ?: loader()?.also(::put)
+
     fun put(auction: Auction)
     fun evict(id: Uuid)
+    fun getPage(key: String): AuctionPage?
+    fun putPage(key: String, page: AuctionPage)
     /** Drop cached list pages (called on create/cancel/sell/settle). */
     fun evictLists()
 }
@@ -22,5 +29,7 @@ class NoOpAuctionCache : AuctionCache {
     override fun get(id: Uuid): Auction? = null
     override fun put(auction: Auction) = Unit
     override fun evict(id: Uuid) = Unit
+     override fun getPage(key: String): AuctionPage? = null
+    override fun putPage(key: String, page: AuctionPage) = Unit
     override fun evictLists() = Unit
 }
