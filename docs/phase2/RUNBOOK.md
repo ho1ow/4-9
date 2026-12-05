@@ -40,8 +40,8 @@ Turn one improvement off to measure it in isolation, e.g. `KRONYKA_FEATURE_CACHE
 | B6 | BCrypt bulkhead (CPU - 1 permits, 1 s wait, then 503 + Retry-After); dummy hash for unknown users | `bulkhead` |
 | B7 | nginx: auth 10 r/s/IP, buy 2 r/s/token, 16 KB body, header/timeouts, LB + retry, JSON errors | gateway |
 | B8 | no `version`/`second_bidder_id` in responses; health without details; no OpenAPI/Scalar in `prod` | always / `prod` |
-| C5 | Redis `SET NX` gate for Dutch buy-now; losers get 409 without a DB transaction | `dutch-gate` |
-| C6 | Resilience4j circuit breaker around Redis | `circuit-breaker` |
+| C5 | Dutch buy-now supports direct, Redis `SET NX` gate, and Redis Streams queue paths. Compose defaults to the queue; compare all paths before selecting the accepted default. | `dutch-gate`, `dutch-queue` |
+| C6 | Resilience4j circuit breaker around Redis; slow-call threshold is 200 ms. | `circuit-breaker` |
 | C7 | Prometheus + Grafana, postgres/redis exporters, `pg_stat_statements` | overlay |
 | C10 | streaming read replica (hot standby) | overlay |
 
@@ -51,9 +51,38 @@ Turn one improvement off to measure it in isolation, e.g. `KRONYKA_FEATURE_CACHE
 cd bench
 python3 -I functional/suite.py http://localhost:8888                           # expect 90/90
 SETUP_URL=http://localhost:8888 python3 -I functional/suite.py http://localhost:8000
-REPEAT=3 TAG=phase2 BASE_URL=http://localhost:8000/api scripts/run_baseline.sh
-scripts/availability.sh                                                         # kill app2 / redis / replica / primary
+REPEAT=3 TAG=phase2 BASE_URL=http://localhost:8000/api K6_RUNTIME=docker scripts/run_baseline.sh
+scripts/availability.sh                                                         # writes k6 summaries, probe CSVs and availability_phase2.md
 ```
+
+### Dutch flash-sale comparison (C5)
+
+Run each mode against the same seeded database, gateway, and CPU limits. The comparison script
+checks both app containers' actual toggle values before it starts k6.
+
+```bash
+# From the repository root, recreate both apps for each mode:
+KRONYKA_FEATURE_DUTCH_GATE=false KRONYKA_FEATURE_DUTCH_QUEUE=false \
+  docker compose -p kronyka-p2 -f compose.yaml -f compose.phase2.yaml up -d --no-deps --force-recreate app app2
+
+cd bench
+MODE=direct TAG=c5_direct REPEAT=3 BASE_URL=http://localhost:8000/api \
+  SETUP_BASE_URL=http://localhost:8888/api bash scripts/run_dutch_comparison.sh
+
+# Repeat after applying gate=true, queue=false to the two app containers.
+MODE=gate TAG=c5_gate REPEAT=3 BASE_URL=http://localhost:8000/api \
+  SETUP_BASE_URL=http://localhost:8888/api bash scripts/run_dutch_comparison.sh
+
+# Repeat after applying gate=false, queue=true to the two app containers.
+MODE=queue TAG=c5_queue REPEAT=3 BASE_URL=http://localhost:8000/api \
+  SETUP_BASE_URL=http://localhost:8888/api bash scripts/run_dutch_comparison.sh
+```
+
+The first mode's Compose command is shown as an example; set the two feature variables for each
+mode before recreating `app` and `app2`. Preserve the same data volume and seed count between modes.
+Each run writes raw k6 JSON, summary markdown, and a metadata JSON under `bench/results/`. Compare
+successful buys, conflicts, other responses, read p95/p99, buy p95/p99, and dropped iterations.
+The script does not decide whether a target passed; review its recorded values against C5.
 
 ## Operations
 

@@ -1,51 +1,102 @@
-"""Summarize k6 --summary-export files in bench/results (median over repeats `<label>_rN`).
+"""Summarize k6 JSON exports using medians across repeated scenario labels.
 
 usage: python3 -I scripts/summarize.py [label-prefix]
 """
-import glob, json, os, re, statistics, sys
 
-RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
-prefix = sys.argv[1] if len(sys.argv) > 1 else ""
-TRENDS = ["read_rt", "list_rt", "detail_rt", "price_rt", "price_poll_rt", "login_rt", "buy_rt", "commit_rt", "reveal_rt", "detail_hot_rt"]
-
-
-def metric(m, key, field):
-    v = m.get(key) or {}
-    return v.get(field)
+import glob
+import json
+import re
+import statistics
+import sys
+from pathlib import Path
 
 
-runs = {}
-for path in sorted(glob.glob(os.path.join(RESULTS, f"{prefix}*.json"))):
-    label = os.path.basename(path)[:-5]
-    if label.startswith("suite"):
-        continue
-    m = json.load(open(path)).get("metrics", {})
-    base = re.sub(r"_r\d+$", "", label)
-    row = {
-        "rps": metric(m, "http_reqs", "rate") or 0,
-        "fail": (metric(m, "http_req_failed", "value") or 0) * 100,
-        "dropped": metric(m, "dropped_iterations", "count") or 0,
-        "buy_200": metric(m, "buy_200", "count"), "buy_409": metric(m, "buy_409", "count"),
-        "buy_other": metric(m, "buy_other", "count"),
-        "reveal_200": metric(m, "reveal_200", "count"), "reveal_other": metric(m, "reveal_other", "count"),
-    }
-    for t in TRENDS:
-        if metric(m, t, "avg") is not None:
-            row[t] = (metric(m, t, "p(95)"), metric(m, t, "p(99)"))
-    runs.setdefault(base, []).append(row)
+RESULTS = Path(__file__).resolve().parents[1] / "results"
+PREFIX = sys.argv[1] if len(sys.argv) > 1 else ""
+TRENDS = (
+    "read_rt", "list_rt", "detail_rt", "price_rt", "price_poll_rt", "login_rt",
+    "buy_rt", "commit_rt", "reveal_rt", "detail_hot_rt",
+)
 
-lines = ["| scenario | n | req/s | fail % | dropped | p95 / p99 (ms) | buy 200/409/other |", "|---|---|---|---|---|---|---|"]
-for base, rows in runs.items():
-    med = lambda k: statistics.median([r[k] for r in rows if r.get(k) is not None]) if any(r.get(k) is not None for r in rows) else None
-    trends = []
-    for t in TRENDS:
-        vals = [r[t] for r in rows if t in r]
-        if vals:
-            trends.append(f"{t[:-3]} {statistics.median(v[0] for v in vals):.0f}/{statistics.median(v[1] for v in vals):.0f}")
-    z = lambda k: med(k) or 0
-    buys = "" if med("buy_200") is None and med("buy_409") is None else f"{z('buy_200'):.0f}/{z('buy_409'):.0f}/{z('buy_other'):.0f}"
-    if med("reveal_200") is not None or med("reveal_other") is not None:
-        buys = f"reveal ok/fail {z('reveal_200'):.0f}/{z('reveal_other'):.0f}"
-    lines.append(f"| {base} | {len(rows)} | {med('rps'):.0f} | {med('fail'):.2f} | {med('dropped'):.0f} | {'; '.join(trends)} | {buys} |")
-print("\n".join(lines))
-open(os.path.join(RESULTS, f"summary{('_' + prefix) if prefix else ''}.md"), "w").write("\n".join(lines) + "\n")
+
+def metric(metrics, name, field):
+    return (metrics.get(name) or {}).get(field)
+
+
+def median(rows, name):
+    values = [row[name] for row in rows if row.get(name) is not None]
+    return statistics.median(values) if values else None
+
+
+def fmt(value, digits=0):
+    return "n/a" if value is None else f"{value:.{digits}f}"
+
+
+def load_runs():
+    runs = {}
+    for path in sorted(glob.glob(str(RESULTS / f"{PREFIX}*.json"))):
+        name = Path(path).name
+        if name.startswith("suite") or name.endswith("_metadata.json"):
+            continue
+        with open(path, encoding="utf-8") as result_file:
+            metrics = json.load(result_file).get("metrics", {})
+        label = Path(path).stem
+        base = re.sub(r"_r\d+$", "", label)
+        row = {
+            "rps": metric(metrics, "http_reqs", "rate"),
+            "fail_percent": (metric(metrics, "http_req_failed", "value") * 100)
+            if metric(metrics, "http_req_failed", "value") is not None else None,
+            "dropped": metric(metrics, "dropped_iterations", "count"),
+            "buy_200": metric(metrics, "buy_200", "count"),
+            "buy_409": metric(metrics, "buy_409", "count"),
+            "buy_other": metric(metrics, "buy_other", "count"),
+            "reveal_200": metric(metrics, "reveal_200", "count"),
+            "reveal_other": metric(metrics, "reveal_other", "count"),
+        }
+        for trend in TRENDS:
+            p95 = metric(metrics, trend, "p(95)")
+            p99 = metric(metrics, trend, "p(99)")
+            if p95 is not None or p99 is not None:
+                row[trend] = (p95, p99)
+        runs.setdefault(base, []).append(row)
+    return runs
+
+
+def render(runs):
+    lines = [
+        "| Scenario | Runs | req/s | Failed % | Dropped | Endpoint p95 / p99 (ms) | Buy 200 / 409 / other |",
+        "|---|---:|---:|---:|---:|---|---|",
+    ]
+    for scenario, rows in runs.items():
+        trends = []
+        for trend in TRENDS:
+            values = [row[trend] for row in rows if trend in row]
+            if values:
+                p95_values = [value[0] for value in values if value[0] is not None]
+                p99_values = [value[1] for value in values if value[1] is not None]
+                p95 = fmt(statistics.median(p95_values)) if p95_values else "n/a"
+                p99 = fmt(statistics.median(p99_values)) if p99_values else "n/a"
+                trends.append(f"{trend[:-3]} {p95} / {p99}")
+        buy_fields = ("buy_200", "buy_409", "buy_other")
+        if any(median(rows, field) is not None for field in buy_fields):
+            buys = " / ".join(fmt(median(rows, field)) for field in buy_fields)
+        elif median(rows, "reveal_200") is not None or median(rows, "reveal_other") is not None:
+            buys = f"reveal {fmt(median(rows, 'reveal_200'))} / {fmt(median(rows, 'reveal_other'))}"
+        else:
+            buys = "n/a"
+        lines.append(
+            f"| {scenario} | {len(rows)} | {fmt(median(rows, 'rps'))} | "
+            f"{fmt(median(rows, 'fail_percent'), 2)} | {fmt(median(rows, 'dropped'))} | "
+            f"{'; '.join(trends) or 'n/a'} | {buys} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+runs = load_runs()
+if not runs:
+    raise SystemExit(f"No k6 result files found in {RESULTS} with prefix {PREFIX!r}")
+summary = render(runs)
+destination = RESULTS / f"summary_{PREFIX}.md" if PREFIX else RESULTS / "summary.md"
+destination.write_text(summary, encoding="utf-8")
+print(summary, end="")
+print(f"Wrote {destination}")

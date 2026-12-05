@@ -85,6 +85,13 @@ function batchWithRetry(requests) {
   return out;
 }
 
+function assertResponses(responses, expectedStatus, operation) {
+  const bad = responses.findIndex((response) => response.status !== expectedStatus);
+  if (bad >= 0) {
+    throw new Error(`${operation} request ${bad} returned HTTP ${responses[bad].status}; check the setup URL, rate limits and app logs`);
+  }
+}
+
 export function setup() {
   const stamp = Date.now();
   const users = [];
@@ -95,12 +102,18 @@ export function setup() {
       users.push(u);
       regs.push(['POST', `${SETUP_BASE}/auth/register`, JSON.stringify({ username: u, password: 'Passw0rd!', full_name: u }), JSONH]);
     }
-    batchWithRetry(regs);
+    assertResponses(batchWithRetry(regs), 201, 'register');
   }
   const tokens = [];
   for (let i = 0; i < users.length; i += 10) {
     const logins = users.slice(i, i + 10).map((u) => ['POST', `${SETUP_BASE}/auth/login`, JSON.stringify({ username: u, password: 'Passw0rd!' }), JSONH]);
-    batchWithRetry(logins).forEach((r) => tokens.push(r.json('result.access_token')));
+    const responses = batchWithRetry(logins);
+    assertResponses(responses, 200, 'login');
+    responses.forEach((r) => {
+      const token = r.json('result.access_token');
+      if (!token) throw new Error('Setup login returned no access token');
+      tokens.push(token);
+    });
   }
   const seller = tokens[0];
   const auth = (t) => ({ headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` } });
@@ -108,18 +121,23 @@ export function setup() {
   const list = http.get(`${SETUP_BASE}/auctions?page=0&size=100`).json('result.items') || [];
   const ids = list.map((a) => a.auction_id);
   const dutchIds = (http.get(`${SETUP_BASE}/auctions?type=DUTCH&page=0&size=100`).json('result.items') || []).map((a) => a.auction_id);
+  if (ids.length === 0 || dutchIds.length === 0) {
+    throw new Error('Benchmark setup requires seeded Vickrey and Dutch auctions; seed the database before running k6');
+  }
   let flashId = null, vickId = null;
   if (SCEN === 'dutch_flash' || SCEN === 'flash_only') {
     flashId = http.post(`${SETUP_BASE}/auctions/dutch`, JSON.stringify({
       title: 'FLASH', start_price: 1000000, floor_price: 1000, step_decrement: 1000, step_interval_seconds: 60,
       start_time: iso(Date.now() - 1000), end_time: iso(Date.now() + 3600e3),
     }), auth(seller)).json('result.auction_id');
+    if (!flashId) throw new Error('Could not create the flash-sale Dutch auction');
   }
   if (SCEN === 'commit') {
     vickId = http.post(`${SETUP_BASE}/auctions`, JSON.stringify({
       title: 'BURST', reserve_price: 100, start_time: iso(Date.now() - 1000),
       commit_end_time: iso(Date.now() + 3600e3), reveal_end_time: iso(Date.now() + 7200e3),
     }), auth(seller)).json('result.auction_id');
+    if (!vickId) throw new Error('Could not create the Vickrey commit benchmark auction');
   }
   let revealAuction = null, commitEndMs = 0;
   if (SCEN === 'reveal_burst') {

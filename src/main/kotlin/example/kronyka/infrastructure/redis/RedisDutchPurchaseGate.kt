@@ -53,7 +53,10 @@ class RedisDutchPurchaseGate(
      * to the database, i.e. the gate did nothing exactly when it was needed.
      */
     fun warmUp() {
-        runCatching { redis.execute { connection -> connection.ping() } }
+        resilientCall.call("redis-dutch-gate-warmup", fallback = { Unit }) {
+            redis.execute { connection -> connection.ping() }
+            Unit
+        }
     }
 
     private companion object {

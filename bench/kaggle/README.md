@@ -1,13 +1,22 @@
 # Kaggle runner (owner: C, task C2)
 
-Official before/after numbers are measured on Kaggle (4 vCPU, 30 GB RAM), without Docker.
+The notebook at `bench/kaggle/phase2_benchmark.ipynb` runs a same-build, same-seed comparison on
+Kaggle without Docker. The Compose stack remains the environment for C4 and C7-C10; Kaggle measures
+the application/database benchmark path and does not validate multi-instance or replica behavior.
 
-1. `!bash bench/kaggle/setup_kaggle.sh` (records `lscpu`, AVX-512 flags and the Java version).
-2. `./gradlew bootJar -x test`
-3. Baseline: start `build/libs/*.jar` with all `KRONYKA_FEATURE_*=false` (Phase 1 behaviour),
-   run `python3 -I bench/seed/seed.py 50000 http://localhost:8080` then
-   `REPEAT=3 TAG=phase1 BASE_URL=http://localhost:8080/api bench/scripts/run_baseline.sh`.
-4. After: restart with the toggles under test set to `true` and run with `TAG=phase2`.
-5. Keep `bench/results/*.json` and `summary_*.md` as notebook output.
+## Run
 
-Status: the script is written but has not been executed on Kaggle yet.
+1. Check out or upload this repository into `/kaggle/working` so `bench/kaggle/setup_kaggle.sh` is
+   available from the notebook's current directory.
+2. Open and run `phase2_benchmark.ipynb` from top to bottom. Enable notebook internet access because
+   the setup cell installs packages from PGDG, Adoptium, and k6 repositories.
+3. The notebook builds the jar once, resets the database between phases, seeds 50,000 auctions for
+   each phase, and starts the same jar with Phase 2 toggles off and then on.
+4. It writes environment fingerprints, per-run metadata, raw k6 JSON, summaries, application logs,
+   and `pg_stat_statements` snapshots under `/kaggle/working/kronyka-phase2-results/`.
+
+The k6 runner selects the native `k6` executable in Kaggle. On local Compose runs it can use Docker
+when native k6 is not installed; set `K6_RUNTIME=native` or `K6_RUNTIME=docker` to force a mode.
+
+Before accepting official numbers, confirm `java-version.txt` reports Temurin 25.0.5.1 or newer and
+that each phase's metadata identifies the same Kaggle environment and 50,000-auction seed.

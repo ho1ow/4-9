@@ -62,13 +62,27 @@ class RedisDutchPurchaseQueue(
     private val replyContainer = RedisMessageListenerContainer()
 
     init {
-        runCatching { redis.opsForStream<String, String>().createGroup(STREAM, ReadOffset.from("0"), GROUP) }
+        resilientCall.call("redis-dutch-queue-init", fallback = { Unit }) {
+            try {
+                redis.opsForStream<String, String>().createGroup(STREAM, ReadOffset.from("0"), GROUP)
+            } catch (ex: Exception) {
+                // A pre-existing group is expected during app restart; other Redis failures
+                // must escape this block so ResilientCall can record them and fall back.
+                val isExistingGroup = generateSequence<Throwable>(ex) { it.cause }
+                    .any { it.message.orEmpty().contains("BUSYGROUP") }
+                if (!isExistingGroup) throw ex
+            }
+            Unit
+        }
         streamContainer = StreamMessageListenerContainer.create(
             connectionFactory,
             StreamMessageListenerContainer.StreamMessageListenerContainerOptions.builder()
                 .pollTimeout(Duration.ofMillis(100))
                 .batchSize(100)
-                .errorHandler { logger.warn("Dutch queue consumer error: {}", it.message) }
+                .errorHandler {
+                    logger.warn("Dutch queue consumer error: {}", it.message)
+                    resilientCall.call("redis-dutch-queue-consumer", fallback = { Unit }) { throw it }
+                }
                 .build()
         )
         streamContainer.receiveAutoAck(
@@ -136,7 +150,12 @@ class RedisDutchPurchaseQueue(
             is Failed -> "$requestId|FAILED|${outcome.kind}|${outcome.message.replace('|', '/')}"
         }
         // Local requester: complete directly; otherwise publish for the instance that holds it.
-        if (!complete(reply)) redis.convertAndSend(REPLIES, reply)
+        if (!complete(reply)) {
+            resilientCall.call("redis-dutch-queue-reply", fallback = { Unit }) {
+                redis.convertAndSend(REPLIES, reply)
+                Unit
+            }
+        }
     }
 
     private fun onReply(body: String) {
