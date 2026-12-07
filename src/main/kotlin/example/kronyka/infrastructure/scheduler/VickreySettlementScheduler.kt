@@ -1,7 +1,7 @@
 package example.kronyka.infrastructure.scheduler
 
+import example.kronyka.application.auction.SettlementService
 import example.kronyka.domain.repository.AuctionRepository
-import example.kronyka.domain.service.VickreyAuctionService
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
@@ -18,7 +18,7 @@ import kotlin.time.Clock
 )
 class VickreySettlementScheduler(
     private val auctionRepository: AuctionRepository,
-    private val vickreyAuctionService: VickreyAuctionService,
+    private val settlementService: SettlementService,
     @Value("\${kronyka.auction.settlement.batch-size:50}") private val batchSize: Int
 ) {
     private val logger = LoggerFactory.getLogger(VickreySettlementScheduler::class.java)
@@ -39,7 +39,7 @@ class VickreySettlementScheduler(
 
         for (auction in expiredAuctions) {
             try {
-                val result = vickreyAuctionService.settleAuction(auction.id)
+                val result = settlementService.settleAuction(auction.id)
                 logger.info(
                     "Successfully settled Vickrey auction {}: winner={}, finalPrice={}, secondBidder={}",
                     auction.id,

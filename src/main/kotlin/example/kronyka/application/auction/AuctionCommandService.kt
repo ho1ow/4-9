@@ -1,12 +1,17 @@
 package example.kronyka.application.auction
 
+import example.kronyka.domain.event.AuctionCancelled
+import example.kronyka.domain.event.AuctionSold
+import example.kronyka.domain.event.AuctionEvent
 import example.kronyka.domain.model.Auction
 import example.kronyka.domain.model.DutchAuction
 import example.kronyka.domain.model.VickreyAuction
 import example.kronyka.domain.model.VickreyBid
+import example.kronyka.domain.repository.OutboxRepository
 import example.kronyka.domain.service.AuctionService
 import example.kronyka.domain.service.DutchAuctionService
 import example.kronyka.domain.service.VickreyAuctionService
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import kotlin.time.Clock
@@ -32,6 +37,7 @@ class AuctionCommandService(
     private val auctionService: AuctionService,
     private val vickreyAuctionService: VickreyAuctionService,
     private val dutchAuctionService: DutchAuctionService,
+    private val outbox: ObjectProvider<OutboxRepository>,
 ) {
     @Transactional
     fun createVickreyAuction(
@@ -55,6 +61,7 @@ class AuctionCommandService(
     @Transactional
     fun cancelAuction(auctionId: Uuid, sellerId: Uuid): Auction =
         auctionService.cancelAuction(auctionId = auctionId, userId = sellerId)
+        .also { append(AuctionCancelled(auctionId, Clock.System.now())) }
 
     @Transactional
     fun commitBid(auctionId: Uuid, bidderId: Uuid, blindHash: String, lockupDeposit: Long): VickreyBid =
@@ -65,6 +72,27 @@ class AuctionCommandService(
         vickreyAuctionService.revealBid(auctionId, bidderId, actualBid, secretSalt)
 
     @Transactional
-    fun buyDutch(auctionId: Uuid, buyerId: Uuid): DutchAuction =
-        dutchAuctionService.buyNow(auctionId = auctionId, buyerId = buyerId)
+    fun buyDutch(auctionId: Uuid, buyerId: Uuid): DutchAuction {
+        val sold = dutchAuctionService.buyNow(
+            auctionId = auctionId,
+            buyerId = buyerId,
+        )
+
+        append(
+            AuctionSold(
+                auctionId = sold.id,
+                buyerId = buyerId,
+                finalPrice = checkNotNull(sold.finalPrice) {
+                    "Sold Dutch auction must have a final price"
+                },
+                occurredAt = Clock.System.now(),
+            )
+        )
+
+        return sold
+    }
+
+    private fun append(event: AuctionEvent) {
+        outbox.ifAvailable?.append(event)
+    }
 }
