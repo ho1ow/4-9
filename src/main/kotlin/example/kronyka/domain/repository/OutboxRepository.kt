@@ -2,6 +2,7 @@ package example.kronyka.domain.repository
 
 import example.kronyka.domain.event.AuctionEvent
 import example.kronyka.domain.event.OutboxMessage
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
@@ -12,4 +13,10 @@ interface OutboxRepository {
     fun append(event: AuctionEvent)
     fun fetchPending(limit: Int): List<OutboxMessage>
     fun markPublished(ids: List<Uuid>)
+
+    // đếm số event chưa publish
+    fun countPending(): Long = 0
+
+    // xóa các event đã publish trước thời điểm before
+    fun deletePublishedBefore(before: Instant): Int = 0
 }

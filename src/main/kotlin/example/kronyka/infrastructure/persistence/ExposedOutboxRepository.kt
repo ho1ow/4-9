@@ -79,6 +79,13 @@ class ExposedOutboxRepository : OutboxRepository {
         OutboxTable.update({ OutboxTable.id inList ids }) { it[publishedAt] = Clock.System.now() }
     }
 
+    @Transactional(readOnly = true)
+    override fun countPending(): Long = OutboxTable.selectAll().where { OutboxTable.publishedAt.isNull() }.count()
+
+    @Transactional
+    override fun deletePublishedBefore(before: Instant): Int =
+        OutboxTable.deleteWhere { OutboxTable.publishedAt lessEq before }
+
     private fun AuctionEvent.type(): String = when (this) {
         is AuctionSold -> "AuctionSold"
         is AuctionCancelled -> "AuctionCancelled"
