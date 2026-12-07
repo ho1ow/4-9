@@ -19,34 +19,28 @@ import kotlin.time.Clock
 class VickreySettlementScheduler(
     private val auctionRepository: AuctionRepository,
     private val settlementService: SettlementService,
-    @Value("\${kronyka.auction.settlement.batch-size:50}") private val batchSize: Int
+    @Value("\${kronyka.auction.settlement.batch-size:50}") private val batchSize: Int,
+    @Value("\${kronyka.feature.settle-skip-locked.enabled:false}") private val skipLocked: Boolean,
 ) {
     private val logger = LoggerFactory.getLogger(VickreySettlementScheduler::class.java)
 
-    @Scheduled(fixedDelayString = "\${kronyka.auction.settlement.fixed-delay-ms:5000}")
-    fun settleExpiredAuctions() {
-        val now = Clock.System.now()
-        val expiredAuctions = auctionRepository.findExpiredUnsettledVickreyAuctions(
-            beforeTime = now,
-            limit = batchSize
+    @Scheduled(
+        fixedDelayString = "\${kronyka.auction.settlement.fixed-delay-ms:5000}",
+        // delay lúc khởi tạo để tránh truy cập database 
+        initialDelayString = "\${kronyka.auction.settlement.initial-delay-ms:5000}"
         )
-
-        if (expiredAuctions.isEmpty()) {
+    fun settleExpiredAuctions() {
+        if (skipLocked) {
+            // Drain in batches until no due auction is left for this instance.
+            while (settlementService.settleClaimedBatch(batchSize) == batchSize) Unit
             return
         }
-
+        val expiredAuctions = auctionRepository.findExpiredUnsettledVickreyAuctions(Clock.System.now(), batchSize)
+        if (expiredAuctions.isEmpty()) return
         logger.info("Found {} expired Vickrey auction(s) to settle", expiredAuctions.size)
-
         for (auction in expiredAuctions) {
             try {
-                val result = settlementService.settleAuction(auction.id)
-                logger.info(
-                    "Successfully settled Vickrey auction {}: winner={}, finalPrice={}, secondBidder={}",
-                    auction.id,
-                    result.winnerId,
-                    result.finalPrice,
-                    result.secondBidderId
-                )
+                settlementService.settleOne(auction.id)
             } catch (ex: Exception) {
                 logger.error("Failed to settle Vickrey auction {}: {}", auction.id, ex.message, ex)
             }

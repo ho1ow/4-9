@@ -160,8 +160,12 @@ class VickreyAuctionService(
 
     fun settleAuction(auctionId: Uuid): SettlementResult {
         val auction = getVickreyAuction(auctionId)
-        val currentTime = Clock.System.now()
-        auction.ensureSettlePhase(currentTime)
+        return settle(auction) ?: throw InvalidAuctionStateException("Auction is already settled")
+    }
+
+    // A8: settle phiên đấu Vickrey đã hết hạn, trả về SettlementResult nếu thành công, null nếu không thành công
+    fun settle(auction: VickreyAuction, now: Instant = Clock.System.now()): SettlementResult? {
+        auction.ensureSettlePhase(now)
 
         val bids = bidRepository.findAllRevealedBidsByAuctionId(auction.id)
         val results = calculateSettlement(
@@ -169,13 +173,13 @@ class VickreyAuctionService(
             auctionId = auction.id,
             revealedBids = bids
         )
-        auctionRepository.save(auction.copy(
-            status = AuctionStatus.SETTLED,
+        val settled = auctionRepository.markSettled(
+            auctionId = auction.id,
             winnerId = results.winnerId,
             finalPrice = results.finalPrice,
             secondBidderId = results.secondBidderId,
-        ))
-        return results
+        )
+        return if (settled) results else null
     }
 
     fun getCommitmentCount(auctionId: Uuid): Long =

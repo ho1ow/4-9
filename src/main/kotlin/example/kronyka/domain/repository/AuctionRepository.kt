@@ -40,4 +40,18 @@ interface AuctionRepository {
         findAll(type, status, 0, Int.MAX_VALUE).items
             .filter { after == null || it.createdAt < after.createdAt || (it.createdAt == after.createdAt && it.id.toString() < after.id.toString()) }
             .take(limit)
+
+    // A8: claim phiên đấu Vickrey đã hết hạn để thanh toán, giới hạn số lượng
+    fun claimExpiredVickreyForSettlement(beforeTime: Instant, limit: Int): List<VickreyAuction> =
+        findExpiredUnsettledVickreyAuctions(beforeTime, limit)
+
+    // A8: đánh dấu phiên đấu Vickrey đã thanh toán
+    fun markSettled(auctionId: Uuid, winnerId: Uuid?, finalPrice: Long?, secondBidderId: Uuid?): Boolean {
+        val auction = findById(auctionId) as? VickreyAuction ?: return false
+        if (auction.status == AuctionStatus.SETTLED ||
+            auction.status == AuctionStatus.CANCELLED
+        ) return false
+        save(auction.copy(status = AuctionStatus.SETTLED, winnerId = winnerId, finalPrice = finalPrice, secondBidderId = secondBidderId))
+        return true
+    }
 }

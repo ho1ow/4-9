@@ -249,7 +249,7 @@ class ExposedAuctionRepository : AuctionRepository {
 
     // ---------------------------------------------------------------- Phase 2
 
-    
+    private fun isPostgres(): Boolean = TransactionManager.current().db.dialect is PostgreSQLDialect
 
     // A1: exclusive row lock for cancel
     @Transactional
@@ -271,4 +271,36 @@ class ExposedAuctionRepository : AuctionRepository {
             )
             .singleOrNull()
             ?.toDomain()
+
+
+    // A8: claim phiên đấu Vickrey đã hết hạn để thanh toán
+    @Transactional
+    override fun claimExpiredVickreyForSettlement(beforeTime: Instant, limit: Int): List<VickreyAuction> =
+        AuctionTable.selectAll().where {
+            (AuctionTable.type eq AuctionType.VICKREY) and
+                    (AuctionTable.status notInList listOf(AuctionStatus.SETTLED, AuctionStatus.CANCELLED)) and
+                    (AuctionTable.revealEndTime lessEq beforeTime)
+        }
+            .orderBy(AuctionTable.revealEndTime, SortOrder.ASC)
+            .limit(limit)
+            .forUpdate(
+                if (isPostgres()) ForUpdateOption.PostgreSQL.ForUpdate(ForUpdateOption.PostgreSQL.MODE.SKIP_LOCKED)
+                else ForUpdateOption.ForUpdate
+            )
+            .map { it.toDomain() as VickreyAuction }
+
+    // A8: đánh dấu phiên đấu Vickrey đã thanh toán
+    @Transactional
+    override fun markSettled(auctionId: Uuid, winnerId: Uuid?, finalPrice: Long?, secondBidderId: Uuid?): Boolean =
+        AuctionTable.update({
+            (AuctionTable.id eq auctionId) and
+                    (AuctionTable.type eq AuctionType.VICKREY) and
+                    (AuctionTable.status notInList listOf(AuctionStatus.SETTLED, AuctionStatus.CANCELLED))
+        }) {
+            it[AuctionTable.status] = AuctionStatus.SETTLED
+            it[AuctionTable.winnerId] = winnerId
+            it[AuctionTable.finalPrice] = finalPrice
+            it[AuctionTable.secondBidderId] = secondBidderId
+            it[AuctionTable.version] = AuctionTable.version + 1
+        } == 1
 }
