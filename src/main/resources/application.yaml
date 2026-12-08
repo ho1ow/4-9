@@ -7,6 +7,8 @@ spring:
   threads:
     virtual:
       enabled: true
+  flyway:
+    enabled: false 
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/kronyka}
     username: ${SPRING_DATASOURCE_USERNAME:kronyka}

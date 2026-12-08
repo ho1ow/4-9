@@ -72,19 +72,22 @@ class AuctionCommandService(
         vickreyAuctionService.revealBid(auctionId, bidderId, actualBid, secretSalt)
 
     @Transactional
-    fun buyDutch(auctionId: Uuid, buyerId: Uuid): DutchAuction {
+    fun buyDutch(
+        auctionId: Uuid,
+        buyerId: Uuid,
+        maxPrice: Long? = null,
+    ): DutchAuction {
         val sold = dutchAuctionService.buyNow(
             auctionId = auctionId,
             buyerId = buyerId,
+            maxPrice = maxPrice,
         )
 
         append(
             AuctionSold(
                 auctionId = sold.id,
                 buyerId = buyerId,
-                finalPrice = checkNotNull(sold.finalPrice) {
-                    "Sold Dutch auction must have a final price"
-                },
+                finalPrice = checkNotNull(sold.finalPrice),
                 occurredAt = Clock.System.now(),
             )
         )

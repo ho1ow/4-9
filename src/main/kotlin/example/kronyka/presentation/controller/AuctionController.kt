@@ -152,11 +152,13 @@ class AuctionController(
 
     override fun buyDutchAuction(
         id: Uuid,
-        buyerId: Uuid
+        buyerId: Uuid,
+        maxPrice: Long?,
     ): ApiResponse<DutchBuyResponse> {
         val auction = commands.buyDutch(
             auctionId = id,
-            buyerId = buyerId
+            buyerId = buyerId,
+            maxPrice = maxPrice,
         )
 
         return ApiResponse.success(auction.toDutchBuyResponse())

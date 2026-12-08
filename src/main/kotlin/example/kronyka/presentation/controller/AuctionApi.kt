@@ -707,6 +707,8 @@ interface AuctionApi {
     fun buyDutchAuction(
         @Parameter(description = "Auction unique identifier", example = "0192e2b3-7a20-72c0-8a43-02f5e3ef5499")
         @PathVariable id: Uuid,
-        @AuthenticationPrincipal buyerId: Uuid
+        @AuthenticationPrincipal buyerId: Uuid,
+        @Parameter(description = "Reject the purchase if the current price is above this value")
+        @RequestParam(name = "max_price", required = false) maxPrice: Long? = null
     ): ApiResponse<DutchBuyResponse>
 }

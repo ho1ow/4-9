@@ -1,18 +1,6 @@
 package example.kronyka.presentation.advice
 
-import example.kronyka.domain.model.DutchPurchaseConflictException
-import example.kronyka.domain.model.AppException
-import example.kronyka.domain.model.AuctionCancellationException
-import example.kronyka.domain.model.AuctionException
-import example.kronyka.domain.model.AuctionNotFoundException
-import example.kronyka.domain.model.BidNotFoundException
-import example.kronyka.domain.model.InvalidAuctionStateException
-import example.kronyka.domain.model.InvalidAuctionTimeException
-import example.kronyka.domain.model.InvalidAuctionTypeException
-import example.kronyka.domain.model.InvalidDepositException
-import example.kronyka.domain.model.InvalidReservePriceException
-import example.kronyka.domain.model.RevealMismatchException
-import example.kronyka.domain.model.UnauthorizedAuctionActionException
+import example.kronyka.domain.model.*
 import example.kronyka.presentation.dto.ApiResponse
 import example.kronyka.presentation.dto.ErrorCode
 import jakarta.servlet.http.HttpServletRequest
@@ -99,6 +87,7 @@ class GlobalExceptionHandler {
     ): ResponseEntity<ApiResponse<Unit>> {
         val errorCode = when (ex) {
             is DutchPurchaseConflictException -> ErrorCode.DUTCH_PURCHASE_CONFLICT
+            is DutchPriceChangedException -> ErrorCode.DUTCH_PURCHASE_CONFLICT
             is AuctionCancellationException -> ErrorCode.AUCTION_CANCELLATION_FAILED
             is AuctionNotFoundException -> ErrorCode.AUCTION_NOT_FOUND
             is BidNotFoundException -> ErrorCode.BID_NOT_FOUND

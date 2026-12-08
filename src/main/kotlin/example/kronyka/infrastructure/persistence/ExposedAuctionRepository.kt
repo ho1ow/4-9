@@ -303,4 +303,37 @@ class ExposedAuctionRepository : AuctionRepository {
             it[AuctionTable.secondBidderId] = secondBidderId
             it[AuctionTable.version] = AuctionTable.version + 1
         } == 1
+
+    // A9: vừa cập nhật mua hàng vừa trả về luôn DutchAuction
+    @Transactional
+    override fun completeDutchPurchase(
+        auctionId: Uuid,
+        buyerId: Uuid,
+        expectedVersion: Long,
+        finalPrice: Long,
+        now: Instant,
+    ): DutchAuction? {
+        if (finalPrice < 0) return null
+        if (!isPostgres()) {
+            return if (tryCompleteDutchPurchase(auctionId, buyerId, expectedVersion, finalPrice, now))
+                findById(auctionId) as? DutchAuction else null
+        }
+        return AuctionTable.updateReturning(
+            returning = AuctionTable.columns,
+            where = {
+                (AuctionTable.id eq auctionId) and
+                        (AuctionTable.type eq AuctionType.DUTCH) and
+                        (AuctionTable.status eq AuctionStatus.ACTIVE) and
+                        (AuctionTable.winnerId.isNull()) and
+                        (AuctionTable.version eq expectedVersion) and
+                        (AuctionTable.startTime lessEq now) and
+                        (AuctionTable.endTime greater now)
+            }
+        ) {
+            it[AuctionTable.status] = AuctionStatus.SOLD
+            it[AuctionTable.winnerId] = buyerId
+            it[AuctionTable.finalPrice] = finalPrice
+            it[AuctionTable.version] = expectedVersion + 1
+        }.singleOrNull()?.toDomain() as? DutchAuction
+    }
 }

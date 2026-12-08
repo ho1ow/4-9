@@ -5,6 +5,7 @@ import example.kronyka.domain.model.AuctionCursor
 import example.kronyka.domain.model.AuctionPage
 import example.kronyka.domain.model.AuctionStatus
 import example.kronyka.domain.model.AuctionType
+import example.kronyka.domain.model.DutchAuction
 import example.kronyka.domain.model.VickreyAuction
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -54,4 +55,15 @@ interface AuctionRepository {
         save(auction.copy(status = AuctionStatus.SETTLED, winnerId = winnerId, finalPrice = finalPrice, secondBidderId = secondBidderId))
         return true
     }
+
+    // A9: vừa cập nhật mua hàng vừa trả về luôn DutchAuction
+    fun completeDutchPurchase(
+        auctionId: Uuid,
+        buyerId: Uuid,
+        expectedVersion: Long,
+        finalPrice: Long,
+        now: Instant,
+    ): DutchAuction? =
+        if (tryCompleteDutchPurchase(auctionId, buyerId, expectedVersion, finalPrice, now)) findById(auctionId) as? DutchAuction
+        else null
 }

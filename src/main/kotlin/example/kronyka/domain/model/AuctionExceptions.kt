@@ -25,3 +25,8 @@ class InvalidAuctionTimeException : AuctionException()
 class DutchPurchaseConflictException(
     message: String = "Dutch auction has already been purchased or modified"
 ) : AuctionException(message)
+
+// A9: lỗi khi giá Dutch thay đổi trong lúc mua
+class DutchPriceChangedException(
+    message: String = "Dutch auction price has changed since last check"
+    ) : AuctionException(message)

@@ -1,6 +1,7 @@
 package example.kronyka.domain.service
 
 import example.kronyka.domain.model.DutchPurchaseConflictException
+import example.kronyka.domain.model.DutchPriceChangedException
 import example.kronyka.domain.model.AuctionNotFoundException
 import example.kronyka.domain.model.DutchAuction
 import example.kronyka.domain.model.InvalidAuctionStateException
@@ -88,7 +89,8 @@ class DutchAuctionService(
     fun buyNow(
         auctionId: Uuid,
         buyerId: Uuid,
-        now: Instant = Clock.System.now()
+        now: Instant = Clock.System.now(),
+        maxPrice: Long? = null,
     ): DutchAuction {
         val auction = getDutchAuction(auctionId)
 
@@ -109,19 +111,28 @@ class DutchAuctionService(
             currentTime = now
         )
 
-        val success = auctionRepository.tryCompleteDutchPurchase(
+        // A9: không mua khi giá cao hơn max_price
+        if (maxPrice != null && currentPrice > maxPrice) {
+            throw DutchPriceChangedException("Current price $currentPrice is above max_price $maxPrice")
+        }
+
+        // A9: dùng completeDutchPurchase để vừa cập nhật vừa trả về DutchAuction
+        return auctionRepository.completeDutchPurchase(
             auctionId = auction.id,
             buyerId = buyerId,
             expectedVersion = auction.version,
             finalPrice = currentPrice,
             now = now
-        )
+        ) ?: throw DutchPurchaseConflictException()
+    }
 
-        if (!success) {
-            throw DutchPurchaseConflictException()
+    // hàm check nhanh trước khi buy
+    fun checkCanBuy(auctionId: Uuid, buyerId: Uuid, now: Instant = Clock.System.now()) {
+        val auction = getDutchAuction(auctionId)
+        if (auction.status == AuctionStatus.SOLD) {
+            throw DutchPurchaseConflictException("Dutch auction has already been sold")
         }
-
-        return getDutchAuction(auctionId)
+        auction.ensureCanBuy(now, buyerId)
     }
 
     private fun getDutchAuction(auctionId: Uuid): DutchAuction {
