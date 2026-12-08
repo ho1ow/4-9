@@ -12,5 +12,6 @@ object MetricNames {
     const val SETTLE_TOTAL = "kronyka_settle"                    // A8
     const val BCRYPT_REJECTED = "kronyka_bcrypt_rejected"        // B6
     const val DUTCH_GATE_REJECTED = "kronyka_dutch_gate_rejected" // C5
-    const val REDIS_FALLBACK = "kronyka_redis_fallback"          // C6
+    const val SSE_CONNECTIONS = "kronyka_sse_connections"        // A8 (gauge)
+    const val REPLICA_UP = "kronyka_replica_up"                  // A10 (gauge)
 }

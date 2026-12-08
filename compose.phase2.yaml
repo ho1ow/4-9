@@ -3,6 +3,20 @@
 # Gateway: http://localhost:${GATEWAY_PORT:-8000}  Grafana: http://localhost:${GRAFANA_PORT:-3000}
 
 services:
+  postgres:
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - max_wal_senders=10
+      - -c
+      - max_replication_slots=10
+    environment:
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-replicator_secret}
+    volumes:
+      - ./monitoring/postgres/init:/docker-entrypoint-initdb.d:ro
+
   redis:
     image: redis:8-alpine
     container_name: kronyka-redis
@@ -23,9 +37,34 @@ services:
       KRONYKA_FEATURE_BULKHEAD: ${KRONYKA_FEATURE_BULKHEAD:-false}
       KRONYKA_FEATURE_DUTCH_GATE: ${KRONYKA_FEATURE_DUTCH_GATE:-false}
       KRONYKA_FEATURE_CIRCUIT_BREAKER: ${KRONYKA_FEATURE_CIRCUIT_BREAKER:-false}
+      KRONYKA_FEATURE_READ_REPLICA: ${KRONYKA_FEATURE_READ_REPLICA:-false}
+      KRONYKA_DATASOURCE_REPLICA_URL: jdbc:postgresql://postgres-replica:5432/${POSTGRES_DB:-kronyka}
       SPRING_DATA_REDIS_HOST: redis
     depends_on:
       redis:
+        condition: service_healthy
+
+  
+  postgres-replica:
+    image: postgres:18-alpine
+    container_name: kronyka-postgres-replica
+    entrypoint: ["/replica/entrypoint.sh"]
+    environment:
+      PRIMARY_HOST: postgres
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-replicator_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-kronyka}
+      POSTGRES_USER: ${POSTGRES_USER:-kronyka}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kronyka_secret}
+    volumes:
+      - ./monitoring/postgres/replica:/replica:ro
+      - pgdata-replica:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kronyka} -d ${POSTGRES_DB:-kronyka}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    depends_on:
+      postgres:
         condition: service_healthy
 
   # TODO(C4): second instance, enable only after A8 (SKIP LOCKED settlement) is merged.
@@ -66,3 +105,6 @@ services:
     depends_on: [prometheus]
 
 # TODO(C4/V10): stop publishing the postgres port in compose.yaml once nobody needs local psql.
+
+volumes:
+  pgdata-replica:

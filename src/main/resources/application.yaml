@@ -7,8 +7,6 @@ spring:
   threads:
     virtual:
       enabled: true
-  flyway:
-    enabled: false 
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/kronyka}
     username: ${SPRING_DATASOURCE_USERNAME:kronyka}
@@ -18,6 +16,11 @@ spring:
       # A5: tăng connection pool size để tránh bị timeout khi có nhiều request đồng thời
       maximum-pool-size: ${KRONYKA_DATASOURCE_POOL_SIZE:10}
       connection-timeout: ${KRONYKA_DATASOURCE_CONNECTION_TIMEOUT_MS:3000}
+  flyway:
+    # 4.2: the schema is owned by versioned migrations (src/main/resources/db/migration).
+    enabled: ${KRONYKA_FLYWAY_ENABLED:true}
+    baseline-on-migrate: true
+    baseline-version: 0
   exposed:
     generate-ddl: true
     # A5: tắt show log sql để tránh log quá nhiều, chỉ bật khi debug
@@ -47,6 +50,11 @@ kronyka.feature:
   bulkhead.enabled: ${KRONYKA_FEATURE_BULKHEAD:false}
   dutch-gate.enabled: ${KRONYKA_FEATURE_DUTCH_GATE:false}
   circuit-breaker.enabled: ${KRONYKA_FEATURE_CIRCUIT_BREAKER:false}
+  read-replica.enabled: ${KRONYKA_FEATURE_READ_REPLICA:false}
+
+kronyka.datasource:
+  replica.url: ${KRONYKA_DATASOURCE_REPLICA_URL:${spring.datasource.url}}
+  pool-size: ${KRONYKA_DATASOURCE_POOL_SIZE:10}
 
 management:
   endpoints:

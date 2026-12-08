@@ -37,6 +37,6 @@ class AuctionQueryService(
         return auction to commitments
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     fun dutchPrice(auctionId: Uuid): Long = dutchAuctionService.getCurrentPrice(auctionId)
 }
