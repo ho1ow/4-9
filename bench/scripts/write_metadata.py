@@ -56,12 +56,22 @@ def memory_total_bytes():
     return None
 
 
+def read_first_available(*paths):
+    for path in paths:
+        try:
+            return Path(path).read_text().strip()
+        except OSError:
+            continue
+    return None
+
+
 toggle_names = (
     "KEYSET", "CACHE", "OUTBOX", "SETTLE_SKIP_LOCKED", "BULKHEAD",
     "DUTCH_GATE", "DUTCH_QUEUE", "CIRCUIT_BREAKER", "READ_REPLICA",
 )
 metadata = {
     "tag": TAG,
+    "run_id": os.environ.get("BENCH_RUN_ID"),
     "dutch_mode": os.environ.get("MODE"),
     "git_commit": git_commit(),
     "run_started_at_utc": os.environ.get("RUN_STARTED_AT"),
@@ -80,6 +90,8 @@ metadata = {
         "cpu_count": os.cpu_count(),
         "cpu_model": cpu_model(),
         "memory_total_bytes": memory_total_bytes(),
+        "cgroup_cpu_max": read_first_available("/sys/fs/cgroup/cpu.max", "/sys/fs/cgroup/cpu/cpu.cfs_quota_us"),
+        "cgroup_memory_max_bytes": read_first_available("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"),
         "java_version": command_output("java", "-version"),
         "k6_version": command_output("k6", "version"),
         "postgres_client_version": command_output("psql", "--version"),

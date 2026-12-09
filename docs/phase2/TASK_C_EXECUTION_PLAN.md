@@ -33,8 +33,7 @@
 ## Current Starting Point
 
 - Code preparation is present: native/Docker k6 selection, three-repeat baseline runner, median summary, per-run metadata, seed checks, C5 mode comparison, availability probes/reporting, and a Kaggle notebook.
-- Static validation confirmed the notebook is valid JSON and its Python cells parse. This is not evidence that it runs on Kaggle.
-- No Kaggle, Compose, Prometheus, load, fault-injection, or replica run was executed for this completion pass. Runtime acceptance remains pending; no benchmark target is claimed as passed.
+- Kaggle notebook execution evidence is available in the supplied log and result bundle. The notebook now has code to preserve a warm-up manifest, prevent duplicate phase execution in one kernel, bind both phases to a unique run ID, record Login 40 HTTP status counts, sample CPU/RAM with scenario timing events, and reset `pg_stat_statements` after seeding. These additions still require one clean Kaggle rerun and review of the produced artifacts. Compose/Prometheus, fault-injection, and replica acceptance are tracked separately below.
 - Treat any earlier functional result such as 73/90 as an unverified snapshot unless tied to a commit, configuration, and environment. Rerun it and retain provenance.
 - Compose currently defaults to Redis Streams queue enabled and Dutch gate disabled. The C5 runner supports direct, gate, and queue modes; select the accepted mode from measured evidence.
 - `ResilientCall.kt` now uses the specified 200 ms slow-call threshold. Verify circuit transitions and fallback behavior at runtime before accepting C6.

@@ -31,7 +31,7 @@ done
 
 mkdir -p results
 for repeat in $(seq 1 "$REPEAT"); do
-  scripts/run_k6.sh "${TAG}_r${repeat}" SCEN=dutch_flash USERS=500 DURATION=40s \
+  bash scripts/run_k6.sh "${TAG}_r${repeat}" SCEN=dutch_flash USERS=500 DURATION=40s \
     "BASE_URL=$BASE_URL" "SETUP_BASE_URL=$SETUP_BASE_URL"
 done
 

@@ -27,6 +27,11 @@ const buyStatus = new Counter('buy_status');
 const buy200 = new Counter('buy_200');
 const buy409 = new Counter('buy_409');
 const buyOther = new Counter('buy_other');
+const loginTotal = new Counter('login_total');
+const login200 = new Counter('login_200');
+const login429 = new Counter('login_429');
+const login503 = new Counter('login_503');
+const loginOther = new Counter('login_other');
 
 const readScenario = (rate) => ({
   executor: 'constant-arrival-rate', exec: 'read', rate, timeUnit: '1s', duration: DUR,
@@ -175,6 +180,11 @@ export function login(d) {
   const i = Math.floor(Math.random() * d.users.length);
   const r = http.post(`${BASE}/auth/login`, JSON.stringify({ username: d.users[i], password: 'Passw0rd!' }), JSONH);
   loginRt.add(r.timings.duration);
+  loginTotal.add(1);
+  if (r.status === 200) login200.add(1);
+  else if (r.status === 429) login429.add(1);
+  else if (r.status === 503) login503.add(1);
+  else loginOther.add(1);
   check(r, { 'login 200': (res) => res.status === 200 });
 }
 

@@ -32,10 +32,10 @@ inject_fault() {
   ) &
   local fault_pid=$!
 
-  scripts/probe_recovery.sh "$BASE_URL/auctions?page=0&size=1" "$DURATION_SECONDS" "$probe" &
+  bash scripts/probe_recovery.sh "$BASE_URL/auctions?page=0&size=1" "$DURATION_SECONDS" "$probe" &
   local probe_pid=$!
 
-  if scripts/run_k6.sh "$label" SCEN=read RATE="$RATE" USERS=20 DURATION="${DURATION_SECONDS}s" "${BASE[@]}"; then
+  if bash scripts/run_k6.sh "$label" SCEN=read RATE="$RATE" USERS=20 DURATION="${DURATION_SECONDS}s" "${BASE[@]}"; then
     wait "$fault_pid"
     wait "$probe_pid"
   else

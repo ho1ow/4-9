@@ -36,7 +36,7 @@ def load_runs():
     runs = {}
     for path in sorted(glob.glob(str(RESULTS / f"{PREFIX}*.json"))):
         name = Path(path).name
-        if name.startswith("suite") or name.endswith("_metadata.json"):
+        if name.startswith("suite") or name.endswith(("_metadata.json", "_run_manifest.json")):
             continue
         with open(path, encoding="utf-8") as result_file:
             metrics = json.load(result_file).get("metrics", {})
@@ -50,9 +50,20 @@ def load_runs():
             "buy_200": metric(metrics, "buy_200", "count"),
             "buy_409": metric(metrics, "buy_409", "count"),
             "buy_other": metric(metrics, "buy_other", "count"),
+            "login_total": metric(metrics, "login_total", "count"),
+            "login_200": metric(metrics, "login_200", "count"),
+            "login_429": metric(metrics, "login_429", "count"),
+            "login_503": metric(metrics, "login_503", "count"),
+            "login_other": metric(metrics, "login_other", "count"),
             "reveal_200": metric(metrics, "reveal_200", "count"),
             "reveal_other": metric(metrics, "reveal_other", "count"),
         }
+        if row["login_total"] is not None:
+            status_total = sum(row[name] or 0 for name in ("login_200", "login_429", "login_503", "login_other"))
+            if status_total != row["login_total"]:
+                raise ValueError(
+                    f"{name}: login status counters total {status_total} does not match login_total {row['login_total']}"
+                )
         for trend in TRENDS:
             p95 = metric(metrics, trend, "p(95)")
             p99 = metric(metrics, trend, "p(99)")
@@ -64,8 +75,8 @@ def load_runs():
 
 def render(runs):
     lines = [
-        "| Scenario | Runs | req/s | Failed % | Dropped | Endpoint p95 / p99 (ms) | Buy 200 / 409 / other |",
-        "|---|---:|---:|---:|---:|---|---|",
+        "| Scenario | Runs | req/s | Failed % | Dropped | Endpoint p95 / p99 (ms) | Login 200 / 429 / 503 / other | Buy 200 / 409 / other |",
+        "|---|---:|---:|---:|---:|---|---|---|",
     ]
     for scenario, rows in runs.items():
         trends = []
@@ -84,10 +95,17 @@ def render(runs):
             buys = f"reveal {fmt(median(rows, 'reveal_200'))} / {fmt(median(rows, 'reveal_other'))}"
         else:
             buys = "n/a"
+        if median(rows, "login_total") is not None:
+            login_counts = " / ".join(
+                fmt(median(rows, name) or 0)
+                for name in ("login_200", "login_429", "login_503", "login_other")
+            )
+        else:
+            login_counts = "n/a"
         lines.append(
             f"| {scenario} | {len(rows)} | {fmt(median(rows, 'rps'))} | "
             f"{fmt(median(rows, 'fail_percent'), 2)} | {fmt(median(rows, 'dropped'))} | "
-            f"{'; '.join(trends) or 'n/a'} | {buys} |"
+            f"{'; '.join(trends) or 'n/a'} | {login_counts} | {buys} |"
         )
     return "\n".join(lines) + "\n"
 

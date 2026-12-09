@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # C2: Kaggle (Ubuntu, 4 vCPU, no Docker) environment for the official measurements.
 # Run in a notebook cell: !bash bench/kaggle/setup_kaggle.sh   (needs internet enabled)
-# NOT verified on Kaggle yet: run once and fix package names if the image changed.
+# Kaggle execution has been observed; recheck package availability when the image changes.
 set -euxo pipefail
 OUTPUT_DIR=${KAGGLE_OUTPUT_DIR:-/kaggle/working}
 mkdir -p "$OUTPUT_DIR"
@@ -9,7 +9,7 @@ lscpu | tee "$OUTPUT_DIR/lscpu.txt"
 grep -o 'avx512[a-z_]*' /proc/cpuinfo | sort -u | tee "$OUTPUT_DIR/avx512.txt" || true   # V0 context
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq curl gnupg lsb-release ca-certificates nginx redis-server
+apt-get install -y -qq curl gnupg lsb-release ca-certificates nginx redis-server python3-psutil
 # PostgreSQL 18 (PGDG)
 install -d /usr/share/postgresql-common/pgdg
 curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
