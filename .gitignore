@@ -47,3 +47,7 @@ phase2-tasks.md
 
 ### suite ###
 suite-result.json
+# python bytecode and local suite output
+__pycache__/
+*.pyc
+/suite-result.json
