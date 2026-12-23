@@ -33,7 +33,8 @@ class RedisDutchPurchaseGate(
         val acquired = resilientCall.call("redis-dutch-gate", fallback = { true }) {
             redis.opsForValue().setIfAbsent(RedisKeys.dutchSold(auctionId), buyerId.toString(), TTL) == true
         }
-        if (!acquired) locallySold.put(auctionId, true)
+        // A held gate can belong to a purchase that has not completed yet.
+        // Only mark the auction sold after the database confirms the purchase.
         return acquired
     }
 

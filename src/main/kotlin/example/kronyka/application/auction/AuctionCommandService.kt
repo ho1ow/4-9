@@ -92,7 +92,7 @@ class AuctionCommandService(
             dutchAuctionService.checkCanBuy(auctionId, buyerId)
             if (!purchaseGate.tryAcquire(auctionId, buyerId)) {
                 meterRegistry.ifAvailable?.counter(MetricNames.DUTCH_GATE_REJECTED)?.increment()
-                throw DutchPurchaseConflictException("Dutch auction has already been sold")
+                throw DutchPurchaseConflictException("Dutch purchase is in progress or the auction has been sold")
             }
         }
         val outcome = processor.process(request)

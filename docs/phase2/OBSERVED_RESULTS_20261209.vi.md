@@ -174,22 +174,55 @@ Artifact gồm `phase2_avail_*.json`, log k6, file `*_events.csv`, file `*_probe
 
 Riêng primary chỉ có ba probe trong cửa sổ restart 1,074 giây. Mẫu nhỏ như vậy không đủ để kết luận hệ thống không gián đoạn trong mọi thời điểm, nhất là với thao tác ghi. Kết quả này cũng không chứng minh circuit breaker đã chuyển trạng thái; muốn xác nhận C6 cần lưu time series circuit state và fallback counter khi Redis tắt rồi bật lại.
 
-## 6. Các bằng chứng còn thiếu để chốt Task C
+## 6. Bổ sung kết quả C6, C7 và C10 — kiểm tra local WSL ngày 10/12/2026
 
-- **C1-C3:** log notebook xác nhận warm-up chạy trước matrix; script loại file warm-up trước khi tổng hợp. Còn thiếu giới hạn/tài nguyên CPU-RAM đo trong tải và breakdown HTTP status cho Login 40. Log còn thể hiện Phase 1 được gọi benchmark hai lần và cho summary khác nhau; cần xác minh ZIP/artifact chính thức khớp lần nào. Với **C3/C9**, query stats chưa được reset sau seed nên không tách riêng workload benchmark; còn thiếu CPU/RAM tại saturation.
-- **C5:** bổ sung provenance số lượng seed, các toggle còn lại, gate-rejected counter và số lần cập nhật DB; xử lý hoặc giải thích mục tiêu buy p95 dưới 20 ms chưa đạt.
-- **Tổng hợp k6:** sửa hoặc xác định rõ quy tắc với metric bị lược khỏi JSON, rồi tạo lại summary để không nhầm giá trị một lượt thành median ba lượt.
-- **C6:** lưu biểu đồ hoặc dữ liệu thời gian cho circuit `0 → 2 → 0` và Redis fallback counter qua cả giai đoạn Redis down/up.
-- **C7:** tạo outbox pending để quan sát metric từ giá trị khác 0 về 0; chụp dashboard. Snapshot hiện tại mới ghi một giá trị 0.0.
-- **C3/C9:** thu CPU và RAM app/DB tại saturation; reset `pg_stat_statements` sau seed rồi lấy snapshot sau tải để đo query benchmark độc lập.
-- **C10:** lưu SQL `pg_stat_replication` xác nhận `streaming`, lag, kiểm tra marker được truyền sang replica và bằng chứng routing list/detail; lượt dừng replica mới là bằng chứng sơ bộ cho fallback khi đọc.
-- **Functional Suite qua gateway:** chạy lại case bị 429 riêng hoặc kiểm soát rate limit để xác định đây là tác động gateway hay lỗi ứng dụng.
+Các kết quả dưới đây được bổ sung từ terminal người dùng gửi. Artifact local nằm trong `bench/results/`; một số kết quả C7 chỉ là kiểm tra thử trực tiếp trên bảng outbox, không phải phép thử nghiệp vụ đầu-cuối.
 
-## 7. Kết luận tạm thời
+### C6 — Redis fallback và circuit breaker
 
-Các output Kaggle cho thấy Phase 2 cải thiện tải đọc cao và workload đọc đồng thời đăng nhập; log Phase 1 xác nhận Hikari pool bị cạn. Tuy vậy Login 40 có failed tăng mạnh, Dutch throughput giảm và query stats không phải snapshot trước/sau độc lập. Ở C4/C7, stack Compose khởi động, Prometheus scrape đủ bốn target, rules hợp lệ và suite direct đạt 90/90. Ở các phép thử Dutch local, queue có read p95 tốt nhất nhưng chưa đạt mục tiêu buy p95 dưới 20 ms.
+| Bằng chứng | Kết quả | Diễn giải |
+|---|---|---|
+| Workload khi Redis dừng | 1 lượt, 155 req/s, failed 3,73%, dropped 112; buy: 1 thành công, 499 conflict, không có `buy_other` trong summary | Kết quả đúng số lượng mua kỳ vọng; `http_req_failed` có thể tính cả 409 nên 3,73% không tự nó chứng minh lỗi fallback. |
+| Circuit state | Truy vấn Prometheus ghi nhận `redis-dutch-gate` ở state `2` trên cả `app` và `app2`; các 180 mẫu trong `c6_circuit_samples.txt` đều là `2` | File ban đầu có 180 mẫu state `2`. File recovery có 100 mẫu; `app` chuyển từ `2` sang `1` (half-open), nhưng `app2` vẫn ở `2` trong toàn bộ mẫu. |
+| Fallback counter | `redis-dutch-gate`: app 171→175; app2 158→341 giữa hai truy vấn đã gửi | Counter tăng, rõ nhất trên app2; xác nhận fallback đã được gọi khi Redis không sẵn sàng. |
+| Redis hồi phục | `redis-cli ping` trả `PONG` sau khi start | Redis trả `PONG`; lượt tải sau hồi phục đạt 150 req/s, buy 1/499/n/a. Truy vấn cuối cho thấy app ở `1`, app2 ở `2`; fallback counter giữ nguyên app 175/app2 341. |
+| Artifact | `c6_circuit_samples.txt`, `c6_redis_down_r1.json`, `c6_redis_down_r1.log`, `c6_redis_down_metadata.json`, `summary_c6_redis_down.md`, `c6_circuit_recovery_samples.txt`, `c6_redis_recovered_r1.json`, `c6_redis_recovered_metadata.json`, `summary_c6_redis_recovered.md` | Metadata ghi commit `a0a3be5d13e6c770b0387d86e9c2b6e60a74d9af`; đây là một lượt local WSL, không phải lượt Kaggle. |
 
-**Chưa nên đánh dấu Task C hoàn tất.** C1-C3 có Kaggle baseline/Phase 2 cùng commit, seed 50.000, toggle, môi trường, warm-up và ba lần đo. Cần xác nhận artifact Phase 1 nào trong hai lần benchmark là cặp chính thức với Phase 2; làm rõ Login 40 và thu CPU/query stats độc lập. C5 chưa đạt buy p95 <20 ms; C6/C7/C10 còn thiếu bằng chứng hành vi đầy đủ.
+**Đánh giá C6: đã xác nhận circuit mở, fallback counter tăng, và app đã vào half-open sau khi Redis hồi phục. Chưa hoàn tất recovery: app2 vẫn open và chưa ghi nhận state `0` trên cả hai instance. Cần tạo tiếp traffic gate sau thời gian chờ để breaker thử lại và lưu mẫu đến khi cả hai về `0`. Lượt tải sau hồi phục vẫn có failed 3,84% và 507 dropped; k6 `http_req_failed` có thể tính cả 409 dự kiến.**
+
+### C7 — Outbox, Prometheus rules và alert
+
+- Đã chèn 5.000 hàng tổng hợp; khi bắt đầu giữ khóa còn 1.400 hàng pending (các hàng khác đã được relay xử lý).
+- Gauge `kronyka_outbox_pending` giữ ở 1.400 trên cả hai app trong mẫu từ 20:50:15Z đến 20:53:12Z. Alert `KronykaOutboxBacklog` xuất hiện ở `pending`, rồi `firing` từ 20:52:10Z.
+- Sau khi hết khóa, gauge trở về 0 trên cả hai app và truy vấn `ALERTS` không còn kết quả. Đã xóa 5.000 hàng theo UUID thử nghiệm.
+- `promtool check rules` thành công: 16 rules found.
+
+**Đánh giá C7: kiểm tra metric backlog và vòng đời alert pending → firing → resolved đã đạt.** Chưa có ảnh dashboard được cung cấp/lưu; nếu checklist yêu cầu ảnh, cần chụp panel Grafana làm bằng chứng bổ sung. Bài kiểm tra này dùng hàng tổng hợp trực tiếp trong DB nên xác nhận monitoring/alert, không xác nhận event được tạo bởi nghiệp vụ ứng dụng.
+
+### C10 — Streaming replica, marker và fallback
+
+| Kiểm tra | Kết quả | Diễn giải |
+|---|---|---|
+| `pg_stat_replication` | `walreceiver`, `streaming`, `async`, lag 0 bytes | Primary xác nhận replica đang stream tại thời điểm đo. |
+| Marker replication | `c10-20261209T202835Z` xuất hiện trên replica | Ghi primary/đọc replica thành công; chứng minh replication truyền dữ liệu. |
+| List API khi replica đang chạy | 30/30 HTTP 200 | Endpoint đọc thành công trong trạng thái bình thường. Giá trị `xact_commit` chụp sau lượt gọi là 445.118 ở primary và 142.137 ở replica; do chỉ có số sau, không dùng riêng các tổng này để khẳng định định tuyến. |
+| Dừng replica | 30/30 HTTP 200; log app ghi `Read replica is now DOWN (reads go to primary)` | Bằng chứng trực tiếp cho fallback đọc sang primary trong lượt thử. |
+| Metric `kronyka_replica_up` | Lượt query sớm sau 3 giây trả `1`; đợi và lấy mẫu trực tiếp/Prometheus cho thấy `0` trên cả hai app trong 6 mẫu lúc replica dừng, rồi `1` trên cả hai sau khi replica phục hồi | Query đầu xảy ra trước khi health check/scrape kịp cập nhật; chuỗi mẫu sau đó xác nhận metric 0→1. |
+| Khôi phục | Replica nhận kết nối; primary lại báo `streaming`, lag 0 bytes | Replica đã hoạt động lại. |
+
+**Đánh giá C10: đã xác nhận streaming, lag 0, marker replication, list-read fallback (30/30 HTTP 200) và metric `replica_up` 1→0→1 trên hai app.** Chưa có bằng chứng alert `ReadReplicaDown` thực sự firing; các mẫu gauge xác nhận metric, không tự chứng minh alert notification.
+
+### Những việc chạy thêm để chốt bằng chứng
+
+- **C6:** tiếp tục gọi Dutch gate sau khi Redis hồi phục cho tới khi circuit của cả `app` và `app2` về state `0`; state hiện tại lần cuối là app `1`, app2 `2`.
+- **C7:** lưu ảnh dashboard Grafana thể hiện backlog và alert; metric/alert đã được xác nhận qua truy vấn Prometheus.
+- **C10:** nếu acceptance yêu cầu alert chứ không chỉ metric, kiểm tra `ReadReplicaDown` chuyển firing/resolved; metric và routing fallback đã được xác nhận.
+
+## 7. Kết luận cập nhật
+
+Các phép chạy bổ sung đã hoàn thành phần lớn bằng chứng vận hành: C7 xác nhận gauge backlog tăng, alert chuyển pending→firing rồi hết active sau khi backlog được giải phóng; C10 xác nhận replica streaming, truyền marker, list-read fallback và metric `replica_up` chuyển 1→0→1. C6 đã xác nhận circuit mở và fallback tăng khi Redis dừng, nhưng sau khi khôi phục chỉ thấy app ở half-open (`1`) và app2 còn open (`2`); cần tiếp tục thử cho đến khi cả hai về closed (`0`).
+
+Task C vì vậy vẫn còn C6 recovery; ảnh dashboard nếu hồ sơ yêu cầu; cùng các mục benchmark/report khác đã liệt kê ở phần trước. Kết quả C7 dùng hàng outbox tổng hợp để kiểm tra monitoring, không thay cho kiểm tra tạo event qua luồng nghiệp vụ.
 
 ## 8. Danh mục artifact
 

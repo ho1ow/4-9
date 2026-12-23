@@ -41,22 +41,21 @@ enum class DataSourceRole { PRIMARY, REPLICA }
 class ReadReplicaRoutingDataSource(
     private val replicaHealth: ReplicaHealth,
     private val primary: DataSource,
+    private val replica: DataSource,
 ) : AbstractRoutingDataSource() {
     override fun determineCurrentLookupKey(): DataSourceRole =
-        if (replicaHealth.isUp() &&
-            TransactionSynchronizationManager.isActualTransactionActive() &&
-            TransactionSynchronizationManager.isCurrentTransactionReadOnly()
-        ) DataSourceRole.REPLICA else DataSourceRole.PRIMARY
+        if (replicaHealth.isUp() && isReadOnlyTransaction()) DataSourceRole.REPLICA else DataSourceRole.PRIMARY
 
-    /**
-     * Immediate failover: if the replica cannot hand out a connection, mark it down and serve this
-     * read from the primary instead of failing it. Measured before this fix: killing the replica
-     * failed 3.4% of reads (p99 2 s) until the periodic health check noticed.
-     */
+    private fun isReadOnlyTransaction(): Boolean =
+        TransactionSynchronizationManager.isActualTransactionActive() &&
+            TransactionSynchronizationManager.isCurrentTransactionReadOnly()
+
+    /** Fall back to primary if the replica cannot provide a connection. */
     override fun getConnection(): java.sql.Connection {
-        if (determineCurrentLookupKey() != DataSourceRole.REPLICA) return super.getConnection()
+        // Resolve the role once. The health state can change between lookups.
+        if (determineCurrentLookupKey() != DataSourceRole.REPLICA) return primary.connection
         return try {
-            super.getConnection()
+            replica.connection
         } catch (ex: java.sql.SQLException) {
             replicaHealth.markDown()
             primary.connection.apply { isReadOnly = true }
@@ -116,7 +115,7 @@ class ReadReplicaDataSourceConfig {
         replicaHealth: ReplicaHealth,
     ): DataSource {
         val primary = pool("primary", primaryUrl, username, password, poolSize)
-        val routing = ReadReplicaRoutingDataSource(replicaHealth, primary).apply {
+        val routing = ReadReplicaRoutingDataSource(replicaHealth, primary, replicaDataSource).apply {
             setTargetDataSources(mapOf<Any, Any>(DataSourceRole.PRIMARY to primary, DataSourceRole.REPLICA to replicaDataSource))
             setDefaultTargetDataSource(primary)
         }

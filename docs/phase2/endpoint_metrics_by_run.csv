@@ -1,0 +1,157 @@
+﻿phase,scenario,endpoint,avg_ms,p95_ms,median_ms,p99_ms,source
+1,phase1_commit_300_r1,Vickrey commit,6.647053530444463,8.42873259999999,5.773136,34.39336110000001,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_commit_300_r1.json
+1,phase1_commit_300_r2,Vickrey commit,6.302321673222237,8.517559899999995,5.973682,11.948767070000008,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_commit_300_r2.json
+1,phase1_commit_300_r3,Vickrey commit,8.928257548938989,14.937469,7.831593,23.044616,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_commit_300_r3.json
+1,phase1_dutch_flash_r1,Auction list,61.15375869286574,446.45096024999947,10.329039999999999,1127.4079421,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_dutch_flash_r1.json
+1,phase1_dutch_flash_r1,Auction detail,53.396567184608905,443.9371679000005,2.1448855,974.1159651600001,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_dutch_flash_r1.json
+1,phase1_dutch_flash_r1,Dutch price,56.938763687445835,483.33702259999995,1.883502,1064.167403260004,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_dutch_flash_r1.json
+1,phase1_dutch_flash_r1,Dutch buy,981.7360757400003,1665.5905391,865.52044,2134.4945047799997,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_dutch_flash_r1.json
+1,phase1_dutch_flash_r2,Auction list,31.613112785947312,59.55423129999984,10.046434,566.7192925400001,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_dutch_flash_r2.json
+1,phase1_dutch_flash_r2,Auction detail,19.435206723889458,16.737568599999946,2.107283,522.13923238,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_dutch_flash_r2.json
+1,phase1_dutch_flash_r2,Dutch price,18.878716255756554,16.695452500000002,1.853583,504.7673166499996,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_dutch_flash_r2.json
+1,phase1_dutch_flash_r2,Dutch buy,474.50557463600035,964.40724985,514.030135,1072.8800506999999,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_dutch_flash_r2.json
+1,phase1_dutch_flash_r3,Auction list,54.269330268731956,358.84212764999955,11.4211215,956.6205373499956,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_dutch_flash_r3.json
+1,phase1_dutch_flash_r3,Auction detail,49.4122380061881,418.47781339999966,2.554232,1051.9406932099994,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_dutch_flash_r3.json
+1,phase1_dutch_flash_r3,Dutch price,47.476035548519754,391.837702,2.313631,1017.9564470999976,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_dutch_flash_r3.json
+1,phase1_dutch_flash_r3,Dutch buy,670.6692689540002,1479.5666434499974,633.4236485,1917.7079729299994,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_dutch_flash_r3.json
+1,phase1_login_20_r1,Login,98.74618499168052,105.960709,97.775389,115.039019,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_login_20_r1.json
+1,phase1_login_20_r2,Login,97.64445884193016,104.114325,96.989083,110.897381,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_login_20_r2.json
+1,phase1_login_20_r3,Login,105.41838583693838,119.74832,103.634968,132.785675,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_login_20_r3.json
+1,phase1_login_40_r1,Login,2258.8880719608674,4126.413179,2452.283402,5050.831182,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_login_40_r1.json
+1,phase1_login_40_r2,Login,2508.8028895104117,4403.492436,2470.251008,6450.142016,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_login_40_r2.json
+1,phase1_login_40_r3,Login,2678.8120894979174,5082.793292,2711.654126,5869.6111,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_login_40_r3.json
+1,phase1_read300_alone_r1,Auction list,11.037231775377276,16.455008699999993,10.128577,31.998021879999996,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_alone_r1.json
+1,phase1_read300_alone_r1,Auction detail,2.3898496110497294,3.84956595,2.13834,7.27296402000001,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_alone_r1.json
+1,phase1_read300_alone_r1,Dutch price,2.119896255580358,3.4343554999999997,1.892723,5.712384249999997,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_alone_r1.json
+1,phase1_read300_alone_r2,Auction list,11.13846925253341,17.362242199999997,10.071755,33.722472960000005,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_alone_r2.json
+1,phase1_read300_alone_r2,Auction detail,2.4367054757389877,3.9078736,2.166802,8.452350919999999,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_alone_r2.json
+1,phase1_read300_alone_r2,Dutch price,2.209147435923311,3.737845,1.928265,7.375205300000002,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_alone_r2.json
+1,phase1_read300_alone_r3,Auction list,11.620735458207292,19.024909,10.571882,29.497038599999975,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_alone_r3.json
+1,phase1_read300_alone_r3,Auction detail,2.625597582556235,4.5305974,2.305207,8.184607179999999,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_alone_r3.json
+1,phase1_read300_alone_r3,Dutch price,2.339477193979932,4.074060999999998,2.017471,8.346244239999976,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_alone_r3.json
+1,phase1_read300_login40_r1,Auction list,2753.609694949287,3215.0701470999998,3085.2529080000004,3282.46748124,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_login40_r1.json
+1,phase1_read300_login40_r1,Auction detail,2724.6384536559235,3177.2422548,3062.286909,3244.92377584,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_login40_r1.json
+1,phase1_read300_login40_r1,Dutch price,2722.1647608574813,3170.6844744,3063.30929,3265.51262365,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_login40_r1.json
+1,phase1_read300_login40_r1,Login,2826.3893396900016,3290.1305154999995,3114.1751525,3363.14326042,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_login40_r1.json
+1,phase1_read300_login40_r2,Auction list,2763.416657341736,3222.442676,3085.282164,3296.0889567000004,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_login40_r2.json
+1,phase1_read300_login40_r2,Auction detail,2775.382317393697,3189.0411715,3063.439421,3258.261222,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_login40_r2.json
+1,phase1_read300_login40_r2,Dutch price,2691.083956145479,3177.680515,3056.000852,3239.78984464,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_login40_r2.json
+1,phase1_read300_login40_r2,Login,2827.697685233142,3298.780202,3120.153865,3371.171633,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_login40_r2.json
+1,phase1_read300_login40_r3,Auction list,2766.4325240396515,3217.0710614,3083.183625,3298.53150892,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_login40_r3.json
+1,phase1_read300_login40_r3,Auction detail,2692.7430280599515,3181.6155745499996,3062.7008640000004,3242.27351122,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_login40_r3.json
+1,phase1_read300_login40_r3,Dutch price,2719.6035335132665,3173.6670241999996,3061.811811,3219.2397862000003,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_login40_r3.json
+1,phase1_read300_login40_r3,Login,2802.833403093335,3288.5735123,3102.5166950000003,3359.5274392,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read300_login40_r3.json
+1,phase1_read_1000_r1,Auction list,2524.9411224480295,3079.0134524,3012.099489,3164.77049644,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_1000_r1.json
+1,phase1_read_1000_r1,Auction detail,2466.8830056216007,3065.04245185,3007.0491140000004,3159.39897896,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_1000_r1.json
+1,phase1_read_1000_r1,Dutch price,2452.9358283932656,3049.9437929,3006.2882234999997,3147.08502966,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_1000_r1.json
+1,phase1_read_1000_r2,Auction list,2495.967958544952,3064.7333909,3009.950109,3118.14698168,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_1000_r2.json
+1,phase1_read_1000_r2,Auction detail,2456.7687106606663,3046.43040475,3004.6286525,3103.12001785,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_1000_r2.json
+1,phase1_read_1000_r2,Dutch price,2460.6900333626986,3046.3639534,3004.5357095,3103.41995497,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_1000_r2.json
+1,phase1_read_1000_r3,Auction list,2525.0869825125387,3088.9349538,3016.712738,3171.6697096,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_1000_r3.json
+1,phase1_read_1000_r3,Auction detail,2531.858350567198,3067.7037637999997,3009.524569,3154.01309508,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_1000_r3.json
+1,phase1_read_1000_r3,Dutch price,2495.866887091778,3065.2313602,3007.777486,3145.8095488400004,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_1000_r3.json
+1,phase1_read_200_r1,Auction list,9.139054948230845,12.397292,8.629085,21.463999499999947,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_200_r1.json
+1,phase1_read_200_r1,Auction detail,2.540207482051282,3.391795849999999,2.3847120000000004,7.56248078999999,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_200_r1.json
+1,phase1_read_200_r1,Dutch price,2.4047295419354846,3.0957252,2.267696,5.0692088999999845,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_200_r1.json
+1,phase1_read_200_r2,Auction list,8.689234367766632,10.8737704,8.448722499999999,14.774205239999981,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_200_r2.json
+1,phase1_read_200_r2,Auction detail,2.2442727222672083,2.8506242,2.170274,3.729351760000004,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_200_r2.json
+1,phase1_read_200_r2,Dutch price,2.000349123287669,2.44317855,1.9677535000000002,3.028750099999997,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_200_r2.json
+1,phase1_read_200_r3,Auction list,9.264662289349669,11.860912149999999,8.908618,18.056116789999987,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_200_r3.json
+1,phase1_read_200_r3,Auction detail,2.4997375786272786,3.4332995,2.374893,5.14952,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_200_r3.json
+1,phase1_read_200_r3,Dutch price,2.206146567656765,3.0269605000000004,2.0937625,3.949596500000001,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_200_r3.json
+1,phase1_read_400_r1,Auction list,250.60323142845127,557.18733975,242.7230495,856.5999745999994,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_400_r1.json
+1,phase1_read_400_r1,Auction detail,228.809552700334,556.54305525,226.01390099999998,839.7263961500003,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_400_r1.json
+1,phase1_read_400_r1,Dutch price,225.7256087703038,517.0511317999994,222.201003,800.4908076999994,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_400_r1.json
+1,phase1_read_400_r2,Auction list,18.414975568489865,42.26491795,14.8155425,59.8913923799999,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_400_r2.json
+1,phase1_read_400_r2,Auction detail,4.298445079365085,13.01451344999999,2.59129,28.88992837,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_400_r2.json
+1,phase1_read_400_r2,Dutch price,3.944738062656641,13.511968400000006,2.248323,29.795298999999996,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_400_r2.json
+1,phase1_read_400_r3,Auction list,86.92499139534885,313.4390452,40.1985095,573.6944046600001,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_400_r3.json
+1,phase1_read_400_r3,Auction detail,60.40165842839709,283.29247445000004,12.0742805,521.9665953599978,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_400_r3.json
+1,phase1_read_400_r3,Dutch price,60.803977615000015,285.95987279999997,9.261892,531.45157755,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_400_r3.json
+1,phase1_read_600_r1,Auction list,2261.6970029484555,3072.2072253,3010.051027,3123.41039382,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_600_r1.json
+1,phase1_read_600_r1,Auction detail,2274.5622329066673,3045.24758075,3002.661784,3088.61031836,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_600_r1.json
+1,phase1_read_600_r1,Dutch price,2311.654341314154,3043.3563522500003,3002.367358,3088.6529826100004,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_600_r1.json
+1,phase1_read_600_r2,Auction list,1947.4311205058477,3034.3168157,2276.1316914999998,3044.72502054,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_600_r2.json
+1,phase1_read_600_r2,Auction detail,1917.3937977803641,3006.5589862,2248.957629,3011.58744652,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_600_r2.json
+1,phase1_read_600_r2,Dutch price,1917.9778970757668,3006.2646085,2265.280352,3009.733393,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_600_r2.json
+1,phase1_read_600_r3,Auction list,2190.7807426519635,3055.51320775,3002.7411700000002,3087.9266147,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_600_r3.json
+1,phase1_read_600_r3,Auction detail,2156.5386014681076,3026.68299205,2972.0174939999997,3061.5556855099994,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_600_r3.json
+1,phase1_read_600_r3,Dutch price,2159.4696669059863,3025.774492,2982.121752,3059.5093084,bench/results/kaggle_c1_c3_rerun2/phase1/phase1_read_600_r3.json
+2,phase2_commit_300_r1,Vickrey commit,12.490793805111123,25.052017349999993,10.462025,41.6679801,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_commit_300_r1.json
+2,phase2_commit_300_r2,Vickrey commit,7.564065861459842,12.679553,6.710321,18.81262,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_commit_300_r2.json
+2,phase2_commit_300_r3,Vickrey commit,6.538431758471273,9.303463,6.068754,14.691865,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_commit_300_r3.json
+2,phase2_dutch_flash_r1,Auction list,13.249137476912102,11.56093,1.317476,307.6829832000018,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_dutch_flash_r1.json
+2,phase2_dutch_flash_r1,Auction detail,13.952308726380386,6.224714599999995,2.059412,388.1116569999976,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_dutch_flash_r1.json
+2,phase2_dutch_flash_r1,Dutch price,11.029477414821132,3.8769163499999957,1.2436725,261.92973779,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_dutch_flash_r1.json
+2,phase2_dutch_flash_r1,Dutch buy,272.0271700959998,880.0289910499953,171.240374,1134.64103404,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_dutch_flash_r1.json
+2,phase2_dutch_flash_r2,Auction list,5.8988196488513465,8.924482,1.263355,123.880604,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_dutch_flash_r2.json
+2,phase2_dutch_flash_r2,Auction detail,4.950456432160811,3.763979950000005,1.9656794999999998,67.5597581200033,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_dutch_flash_r2.json
+2,phase2_dutch_flash_r2,Dutch price,3.8080557615511434,3.886373850000001,1.20977,32.747906760000355,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_dutch_flash_r2.json
+2,phase2_dutch_flash_r2,Dutch buy,61.17455298600002,290.24092929999995,8.838459,625.36725767,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_dutch_flash_r2.json
+2,phase2_dutch_flash_r3,Auction list,5.1713726056354705,8.73104995,1.2673415000000001,152.93723618000067,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_dutch_flash_r3.json
+2,phase2_dutch_flash_r3,Auction detail,5.893712249180337,3.3189210499999984,1.9738195,160.86226008000082,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_dutch_flash_r3.json
+2,phase2_dutch_flash_r3,Dutch price,7.695629743652741,3.182666,1.229863,298.33488319999935,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_dutch_flash_r3.json
+2,phase2_dutch_flash_r3,Dutch buy,205.15417378200004,441.05749360000004,221.70335799999998,445.25088225,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_dutch_flash_r3.json
+2,phase2_login_20_r1,Login,95.58388551333341,101.73953949999999,94.9073395,109.06546020999998,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_login_20_r1.json
+2,phase2_login_20_r2,Login,97.62928969717129,110.699722,95.714534,124.70291,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_login_20_r2.json
+2,phase2_login_20_r3,Login,97.26465826333326,109.19034264999999,95.80044000000001,115.63909719,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_login_20_r3.json
+2,phase2_login_40_r1,Login,1019.388442459165,1107.0560242,1070.9469955,1114.27522357,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_login_40_r1.json
+2,phase2_login_40_r2,Login,1024.639921029974,1111.323331,1070.095112,1127.686992,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_login_40_r2.json
+2,phase2_login_40_r3,Login,1027.476736926729,1109.194891,1070.376746,1119.982389,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_login_40_r3.json
+2,phase2_read300_alone_r1,Auction list,1.6109440233322987,3.4980942500000003,1.219459,9.40358949999998,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_alone_r1.json
+2,phase2_read300_alone_r1,Auction detail,1.8563353860058305,2.8785903,1.952463,3.60957605999999,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_alone_r1.json
+2,phase2_read300_alone_r1,Dutch price,1.4642293804226945,2.4597467999999996,1.14448,3.074850759999994,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_alone_r1.json
+2,phase2_read300_alone_r2,Auction list,1.8299753953711064,7.68939919999998,1.335658,10.698223879999999,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_alone_r2.json
+2,phase2_read300_alone_r2,Auction detail,2.0319578490363996,3.3384624,2.0057735,5.470909359999986,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_alone_r2.json
+2,phase2_read300_alone_r2,Dutch price,1.6345184382929654,2.9284052999999997,1.308857,3.826042540000003,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_alone_r2.json
+2,phase2_read300_alone_r3,Auction list,1.700172608189927,7.56305575,1.2372665,10.06572225,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_alone_r3.json
+2,phase2_read300_alone_r3,Auction detail,1.8919270064899936,2.9505421999999992,1.972991,3.937661199999997,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_alone_r3.json
+2,phase2_read300_alone_r3,Dutch price,1.5125793462857147,2.5525569,1.188368,3.663404399999999,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_alone_r3.json
+2,phase2_read300_login40_r1,Auction list,3.5152130909815233,20.0153715,1.255326,36.589649,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_login40_r1.json
+2,phase2_read300_login40_r1,Auction detail,3.188334753963913,9.381428999999999,1.963135,22.898779920000045,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_login40_r1.json
+2,phase2_read300_login40_r1,Dutch price,2.425234633928573,6.69992175,1.4992800000000002,13.635712749999984,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_login40_r1.json
+2,phase2_read300_login40_r1,Login,1041.661663131556,1125.536483,1086.686425,1162.425394,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_login40_r1.json
+2,phase2_read300_login40_r2,Auction list,5.186180482840049,24.152135549999986,1.520997,62.85308679999997,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_login40_r2.json
+2,phase2_read300_login40_r2,Auction detail,5.330718160430845,17.331504699999996,2.344515,59.68577521999967,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_login40_r2.json
+2,phase2_read300_login40_r2,Dutch price,4.036160877966096,13.455563599999998,1.838528,38.195318759999964,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_login40_r2.json
+2,phase2_read300_login40_r2,Login,1051.4312243821819,1148.080855,1087.413044,1187.163236,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_login40_r2.json
+2,phase2_read300_login40_r3,Auction list,4.882975333438762,23.889942599999983,1.2978774999999998,58.02854818999999,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_login40_r3.json
+2,phase2_read300_login40_r3,Auction detail,4.917001885399448,16.228607899999997,2.009855,56.293993819999535,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_login40_r3.json
+2,phase2_read300_login40_r3,Dutch price,3.7608287002314835,11.993631849999998,1.6921085,37.24639502000001,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_login40_r3.json
+2,phase2_read300_login40_r3,Login,1045.7987614108329,1145.85448415,1085.177937,1203.38027103,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read300_login40_r3.json
+2,phase2_read_1000_r1,Auction list,1.8700515193012508,2.836520199999997,0.904881,18.32070555999957,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_1000_r1.json
+2,phase2_read_1000_r1,Auction detail,2.224518561903163,3.337004999999995,1.528834,14.690441679999934,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_1000_r1.json
+2,phase2_read_1000_r1,Dutch price,1.6145996658948047,2.5728146000000005,0.85424,16.194235700000064,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_1000_r1.json
+2,phase2_read_1000_r2,Auction list,2.10241389354334,6.498898799999972,1.018397,23.13591096000002,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_1000_r2.json
+2,phase2_read_1000_r2,Auction detail,2.4014766517345905,5.270607699999999,1.687446,19.23405439,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_1000_r2.json
+2,phase2_read_1000_r2,Dutch price,1.7644230670241294,3.8402586,0.9417995,17.247089440000032,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_1000_r2.json
+2,phase2_read_1000_r3,Auction list,1.8932728852248266,4.486307999999982,0.911922,18.319314560000066,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_1000_r3.json
+2,phase2_read_1000_r3,Auction detail,2.150993423219086,4.2450744999999985,1.5399005,17.365326429999993,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_1000_r3.json
+2,phase2_read_1000_r3,Dutch price,1.458476118655239,2.8057932999999977,0.8167679999999999,10.650260530000011,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_1000_r3.json
+2,phase2_read_200_r1,Auction list,1.9595524750295878,8.20046679999999,1.380581,10.213244040000008,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_200_r1.json
+2,phase2_read_200_r1,Auction detail,2.0945174889253453,3.2423185999999995,2.225304,3.8073301599999976,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_200_r1.json
+2,phase2_read_200_r1,Dutch price,1.881796770197486,2.958138399999998,1.500074,3.4806319599999975,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_200_r1.json
+2,phase2_read_200_r2,Auction list,2.7503893312574847,9.904190399999992,1.886491,14.258365580000042,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_200_r2.json
+2,phase2_read_200_r2,Auction detail,3.1848262187247767,5.691209999999998,2.902833,11.775909419999858,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_200_r2.json
+2,phase2_read_200_r2,Dutch price,2.4860383168654194,4.397635399999999,2.169186,6.768159079999998,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_200_r2.json
+2,phase2_read_200_r3,Auction list,2.1017212502974107,8.2203525,1.500671,10.28028717999999,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_200_r3.json
+2,phase2_read_200_r3,Auction detail,2.3560607882547537,3.734502,2.413169,4.611369600000005,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_200_r3.json
+2,phase2_read_200_r3,Dutch price,1.9603349626485558,3.3660530000000004,1.711296,3.854248920000002,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_200_r3.json
+2,phase2_read_400_r1,Auction list,1.5635331659765694,2.3679059999999996,1.152756,10.591528519999986,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_400_r1.json
+2,phase2_read_400_r1,Auction detail,1.872071763303532,3.1443451999999996,1.939218,4.416242559999999,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_400_r1.json
+2,phase2_read_400_r1,Dutch price,1.4954410417014183,2.726700899999999,1.178215,3.877837959999999,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_400_r1.json
+2,phase2_read_400_r2,Auction list,2.5914010182962994,9.696596199999995,1.461707,19.726232200000005,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_400_r2.json
+2,phase2_read_400_r2,Auction detail,2.760386875626048,5.2269897499999995,2.2696795,15.884709850000029,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_400_r2.json
+2,phase2_read_400_r2,Dutch price,2.2216252786195247,4.74539695,1.416171,17.939554229999935,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_400_r2.json
+2,phase2_read_400_r3,Auction list,1.7041765461713072,3.2442320000000002,1.227038,11.332986999999994,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_400_r3.json
+2,phase2_read_400_r3,Auction detail,2.006272326385993,3.4310077,2.012826,5.663857199999993,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_400_r3.json
+2,phase2_read_400_r3,Dutch price,1.5147933452477658,2.839352,1.169236,3.859369200000003,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_400_r3.json
+2,phase2_read_600_r1,Auction list,1.4379521195203249,2.0816552999999978,0.9586115,11.14060877,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_600_r1.json
+2,phase2_read_600_r1,Auction detail,1.624448941744897,2.7615908499999997,1.5976955,5.280162779999995,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_600_r1.json
+2,phase2_read_600_r1,Dutch price,1.2811448309070543,2.36890825,0.961481,4.088437200000027,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_600_r1.json
+2,phase2_read_600_r2,Auction list,2.1729073491613526,5.17885359999995,1.127564,16.936329840000013,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_600_r2.json
+2,phase2_read_600_r2,Auction detail,2.500501982977501,4.3580415,1.8407745,19.28324734999985,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_600_r2.json
+2,phase2_read_600_r2,Dutch price,1.7455009498910667,3.2602075,1.063914,9.020205750000072,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_600_r2.json
+2,phase2_read_600_r3,Auction list,1.590824292194419,2.83677959999999,1.0351409999999999,13.51356855000006,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_600_r3.json
+2,phase2_read_600_r3,Auction detail,1.7568337195467378,3.0968213499999995,1.6934909999999999,7.380320750000002,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_600_r3.json
+2,phase2_read_600_r3,Dutch price,1.2928464056552456,2.5468211999999997,0.951371,4.851481439999997,bench/results/kaggle_c1_c3_rerun2/phase2/phase2_read_600_r3.json

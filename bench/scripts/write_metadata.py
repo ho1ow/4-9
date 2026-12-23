@@ -65,6 +65,11 @@ def read_first_available(*paths):
     return None
 
 
+def optional_integer(name):
+    value = os.environ.get(name, "")
+    return int(value) if value.isdigit() else None
+
+
 toggle_names = (
     "KEYSET", "CACHE", "OUTBOX", "SETTLE_SKIP_LOCKED", "BULKHEAD",
     "DUTCH_GATE", "DUTCH_QUEUE", "CIRCUIT_BREAKER", "READ_REPLICA",
@@ -81,6 +86,13 @@ metadata = {
     "base_url": os.environ.get("BASE_URL"),
     "setup_base_url": os.environ.get("SETUP_BASE_URL"),
     "k6_runtime": selected_k6_runtime(),
+    # Optional descriptors for single-scenario runs. A matrix has no single
+    # executor or target, so leave these unset when they do not apply.
+    "scenario": os.environ.get("BENCH_SCENARIO"),
+    "executor": os.environ.get("BENCH_EXECUTOR"),
+    "duration": os.environ.get("BENCH_DURATION"),
+    "target_vus": optional_integer("BENCH_TARGET_VUS"),
+    "target_rps": optional_integer("BENCH_TARGET_RPS"),
     "feature_toggles": {
         f"KRONYKA_FEATURE_{name}": os.environ.get(f"KRONYKA_FEATURE_{name}") for name in toggle_names
     },

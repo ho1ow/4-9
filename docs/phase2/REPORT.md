@@ -41,15 +41,23 @@
 | Check | Result | Evidence link |
 |---|---|---|
 | Compose service health and app logs | Pending | Pending |
-| Prometheus scrape targets and rules | Pending | Pending |
-| Outbox pending gauge | Pending | Pending |
-| Redis circuit open and recovery | Pending | Pending |
+| Prometheus scrape targets and rules | `promtool check rules` thành công; 16 rules found | Terminal output người dùng cung cấp |
+| Outbox pending gauge | 5,000 hàng tổng hợp được chèn; backlog 1,400 trên mỗi app; alert chuyển pending→firing; sau mở khóa gauge về 0 và alert không còn active; xóa 5,000 hàng | `c7_outbox_lock.txt`, `c7_outbox_alert_samples.txt`, terminal cleanup; ảnh Grafana chưa có |
+| Redis circuit open and recovery | Khi Redis down circuit đạt 2 trên hai app, fallback tăng; sau Redis up app chuyển 2→1, app2 vẫn 2; chưa về 0 đồng thời | [c6_circuit_samples.txt](../../bench/results/c6_circuit_samples.txt), [c6_circuit_recovery_samples.txt](../../bench/results/c6_circuit_recovery_samples.txt), [summary_c6_redis_down.md](../../bench/results/summary_c6_redis_down.md), [summary_c6_redis_recovered.md](../../bench/results/summary_c6_redis_recovered.md) |
 | Stop app2 | Pending | Pending |
 | Stop Redis | Pending | Pending |
 | Stop read replica | Pending | Pending |
 | Restart primary PostgreSQL | Pending | Pending |
-| Read-replica streaming state and lag | Pending | Pending |
-| Read routing and fallback | Pending | Pending |
+| Read-replica streaming state and lag | `streaming`, `async`, lag 0 bytes; marker đọc được từ replica; metric replica_up 1→0→1 trên cả hai app | [c10_pg_stat_replication.txt](../../bench/results/c10_pg_stat_replication.txt), marker `c10-20261209T202835Z`, metric sample files |
+| Read routing and fallback | 30/30 list requests HTTP 200 khi replica up/down; log xác nhận fallback; gauge 0 khi down, 1 sau phục hồi | [c10_list_status_replica_up.txt](../../bench/results/c10_list_status_replica_up.txt), [c10_list_status_replica_down_rerun.txt](../../bench/results/c10_list_status_replica_down_rerun.txt), [c10_fallback_app_rerun.log](../../bench/results/c10_fallback_app_rerun.log), [c10_replica_metric_down_samples.txt](../../bench/results/c10_replica_metric_down_samples.txt), [c10_replica_metric_recovery_samples.txt](../../bench/results/c10_replica_metric_recovery_samples.txt) |
+
+### C6/C7/C10 runtime interpretation
+
+C6 opened the `redis-dutch-gate` circuit on both app instances (state `2`) and the fallback counter increased while Redis was unavailable. In the 100 post-recovery samples, app moved from `2` to `1` (half-open), while app2 remained at `2`; neither was observed at `0` in the captured range. Recovery to closed is therefore incomplete. The down run returned one 200 and 499 conflicts, with 3.73% overall k6 failed and 112 dropped iterations; expected 409 conflicts can contribute to `http_req_failed`. The recovered run returned one 200/499 conflicts, 3.84% failed and 507 dropped.
+
+For C7, 5,000 synthetic outbox rows were inserted; 1,400 remained locked and pending on each app. The gauge stayed at 1,400 long enough for `KronykaOutboxBacklog` to move from pending to firing. After the lock was released the gauge returned to 0 and the alert series disappeared; 5,000 rows were deleted. This validates monitoring/alert behavior with synthetic DB rows, not application-generated business events. A Grafana screenshot is still missing.
+
+For C10, PostgreSQL reported `streaming` / `async` with 0-byte lag, and marker `c10-20261209T202835Z` was read from the replica. List reads returned 30/30 HTTP 200 with the replica running and stopped; the app log confirms reads moved to primary. Repeated direct and Prometheus samples show `kronyka_replica_up` at 0 on both apps while stopped and 1 after restoration. The initial query at 3 seconds was too early and returned stale 1s. Alert firing/resolution was not captured.
 
 ## Database and resource evidence
 
@@ -69,5 +77,6 @@ Fill this section only after comparing the captured results. Explain which bottl
 
 - Kaggle baseline and Phase 2 benchmark: captured with metadata and raw runs; warm-up execution is visible in the notebook log. Resolve the duplicated Phase 1 benchmark output and investigate Login 40 failure codes.
 - Full functional suite with commit/configuration provenance: pending execution.
-- Compose and Prometheus runtime checks: pending execution.
-- Fault-injection and replica checks: pending execution.
+- C6: circuit state 0 on both apps after Redis recovery is pending (current captured states: app=1, app2=2).
+- C7: metric and pending→firing→resolved alert lifecycle are verified; save Grafana screenshot if required.
+- C10: streaming, marker, read fallback and replica metric 1→0→1 are verified; alert firing/resolution is not captured.
