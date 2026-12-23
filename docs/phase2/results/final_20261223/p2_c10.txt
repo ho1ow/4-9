@@ -1,0 +1,14 @@
+# C10 evidence 2026-12-23T00:56:04Z, commit 995d942
+## 1. pg_stat_replication on the primary (application_name|state|sync_state|replay_lag_bytes)
+walreceiver|streaming|async|0
+## 2. replica is a hot standby (pg_is_in_recovery)
+t
+## 3. marker propagation (write on primary, poll replica)
+marker c10-1797987364396519487 visible on replica after 92 ms
+## 4. read routing: transactions on each node during 500 GET /auctions
+primary +95 xact, replica +48 xact
+## 5. Dutch price stays on the primary (100 GET /price)
+primary +54 xact, replica +2 xact (app-side cache may absorb some reads)
+## 6. replica down: reads must keep working (falls back to primary)
+with replica stopped: 100 ok, 0 failed
+walreceiver|streaming

@@ -91,7 +91,7 @@ class ExposedVickreyBidRepository : VickreyBidRepository {
         return bids
     }
 
-    @Transactional
+    @Transactional(readOnly = true)   // read replica when enabled; joins the caller's transaction on cancel
     override fun countCommitmentsByAuctionId(auctionId: Uuid): Long {
         return VickreyBidTable.selectAll().where {
             VickreyBidTable.auctionId eq auctionId

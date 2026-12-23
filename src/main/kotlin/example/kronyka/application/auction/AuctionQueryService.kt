@@ -21,21 +21,23 @@ import kotlin.uuid.Uuid
  * - `readOnly = true`  -> replica: list and detail (bounded staleness is acceptable).
  * - default (primary): Dutch price, because buyers act on it; and every write path.
  */
+/**
+ * List and detail open no transaction here: each repository call takes its own short read-only
+ * transaction, so a connection is held only while a query runs (cache hits need none). Measured:
+ * a use-case-wide transaction exhausted the pool at 1000 detail req/s (183-249 waiting, p95 0.24-1 s).
+ */
 @Service
 class AuctionQueryService(
     private val auctionService: AuctionService,
     private val vickreyAuctionService: VickreyAuctionService,
     private val dutchAuctionService: DutchAuctionService,
 ) {
-    @Transactional(readOnly = true)
     fun list(type: AuctionType?, status: AuctionStatus?, page: Int, size: Int): AuctionPage =
         auctionService.getAuctions(type, status, page, size)
 
-    @Transactional(readOnly = true)
     fun listAfter(type: AuctionType?, status: AuctionStatus?, after: AuctionCursor?, size: Int): List<Auction> =
         auctionService.getAuctionsAfter(type, status, after, size)
 
-    @Transactional(readOnly = true)
     fun detail(auctionId: Uuid): Pair<Auction, Long?> {
         val auction = auctionService.getAuction(auctionId)
         val commitments = if (auction is VickreyAuction) vickreyAuctionService.getCommitmentCount(auctionId) else null

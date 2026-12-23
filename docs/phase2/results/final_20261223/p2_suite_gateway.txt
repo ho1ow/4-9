@@ -1,0 +1,130 @@
+
+== 1. Auth
+  PASS  register hợp lệ -> 201  [201] {"code":1000,"result":{"user_id":"01a2a058-73bc-719a-a974-b0f3a44f1fcb","username":"everoqfybtj","fu
+  PASS  register trùng username -> 409  [409] {"code":1001,"message":"Username 'everoqfybtj' is already taken"}
+  PASS  register username 2 ký tự -> 400  [400] {"code":1005,"message":"username: Username must be between 3 and 50 characters"}
+  PASS  register password 5 ký tự -> 400  [400] {"code":1005,"message":"password: Password must be between 6 and 72 characters"}
+  PASS  register thiếu full_name -> 400  [400] {"code":1005,"message":"fullName: Full name is required"}
+  PASS  login đúng -> 200 + access_token  [200] {"code":1000,"result":{"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyYTA1OC03
+  PASS  login sai mật khẩu -> 401  [401] {"code":1002,"message":"Invalid username or password"}
+  PASS  login user không tồn tại -> 401  [401] {"code":1002,"message":"Invalid username or password"}
+  PASS  GET /me có token -> 200 đúng user  [200] {"code":1000,"result":{"user_id":"01a2a058-716a-71c3-a89f-f5fb67bc8519","username":"aliceuuoiuzss","
+  PASS  GET /me không token -> 401  [401] {"code":1004,"message":"Unauthenticated or invalid token"}
+  PASS  username khác hoa/thường phải bị coi là trùng -> 409  [409] {"code":1001,"message":"Username 'everoqfybtj' is already taken"}
+  PASS  full_name 5000 ký tự -> 400 do validation (không lộ cột DB)  [400] {"code":1005,"message":"fullName: Full name must be at most 100 characters"}
+  PASS  thời gian login user có/không tồn tại tương đương (< 3x)  không tồn tại 73.9 ms vs có tồn tại 74.8 ms
+
+== 2. JWT
+  PASS  alg=none -> 401  [401] {"code":1004,"message":"Unauthenticated or invalid token"}
+  PASS  token hết hạn -> 401  [401] {"code":1004,"message":"Unauthenticated or invalid token"}
+  PASS  chữ ký bị sửa -> 401  [401] {"code":1004,"message":"Unauthenticated or invalid token"}
+  PASS  token ký bằng secret mặc định trong repo phải bị từ chối -> 401  [401] {"code":1004,"message":"Unauthenticated or invalid token"}
+  PASS  token của user không tồn tại khi tạo auction -> 401/404, không 500  [401] {"code":1004,"message":"Unauthenticated or invalid token"}
+  PASS  token sai gửi kèm endpoint public (login) vẫn login được  [200] {"code":1000,"result":{"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyYTA1OC03
+
+== 3. Vickrey
+  PASS  tạo Vickrey hợp lệ -> 201  [201] {"code":1000,"result":{"auction_id":"01a2a058-798e-74ed-acc3-b0059644ccc1","title":"v-ylzl","type":"
+  PASS  tạo Vickrey không token -> 401  [401] {"code":1004,"message":"Unauthenticated or invalid token"}
+  PASS  mốc thời gian ngược -> 400  [400] {"code":2011,"message":"Invalid auction timeline configuration"}
+  PASS  reserve âm -> 400  [400] {"code":1005,"message":"reservePrice: must be greater than or equal to 0"}
+  PASS  title rỗng -> 400  [400] {"code":1005,"message":"title: must not be blank"}
+  PASS  GET chi tiết (public) -> 200, status COMMIT  [200] {"code":1000,"result":{"auction_id":"01a2a058-79d5-750f-a398-2452fe2cbc85","seller_id":"01a2a058-716
+  PASS  commit hợp lệ -> 201  [201] {"code":1000,"result":{"bid_id":"01a2a058-79f4-7681-91dc-f9ff374bfcdd","auction_id":"01a2a058-79d5-7
+  PASS  commit cọc < reserve -> 400  [400] {"code":2008,"message":"Lockup deposit must be greater than or equal to reserve price"}
+  PASS  commit hash sai định dạng -> 400  [400] {"code":1005,"message":"blindHash: blind_hash must be a valid 64-character lowercase or uppercase he
+  PASS  seller commit trên phiên của mình -> bị chặn (400/403)  [403] {"code":2009,"message":"You are not authorized to perform this action on the auction"}
+  PASS  reveal trong pha commit -> 400  [400] {"code":2006,"message":"Not on reveal phase"}
+  PASS  huỷ khi đã có bid -> 409  [409] {"code":2004,"message":"Auction cannot be cancelled once bids are committed or auction is closed"}
+  PASS  người khác huỷ -> 403  [403] {"code":2009,"message":"You are not authorized to perform this action on the auction"}
+  PASS  huỷ phiên chưa có bid -> 200  [200] {"code":1000,"result":{"auction_id":"01a2a058-7a3e-77d7-91ad-7e2b714fa4c3","message":"Auction cancel
+  PASS  huỷ lần 2 -> 400/409  [400] {"code":2006,"message":"Auction canceled or settled"}
+  PASS  commit vào phiên đã huỷ -> 400  [400] {"code":2006,"message":"Auction is cancelled"}
+  PASS  commit trước giờ bắt đầu -> 400  [400] {"code":2006,"message":"Not in commit phase"}
+  ... dựng 6 kịch bản settle (chờ ~30s)
+  PASS  chi tiết ở pha reveal -> status REVEAL  [200] {"code":1000,"result":{"auction_id":"01a2a058-7a6c-76d9-aa12-4badb1584faf","seller_id":"01a2a058-716
+  PASS  reveal sai salt -> 400  [400] {"code":1005,"message":"secretSalt: must be between 16 and 128 characters"}
+  PASS  reveal đúng -> 200  [200] {"code":1000,"result":{"bid_id":"01a2a058-7aad-71dd-8f4d-c41bf4f45c10","actual_bid":500,"is_revealed
+  PASS  reveal lại (replay) không đổi kết quả -> 200/400/409  [200] {"code":1000,"result":{"bid_id":"01a2a058-7aad-71dd-8f4d-c41bf4f45c10","actual_bid":500,"is_revealed
+  PASS  reveal khi không có bid -> 404  [404] {"code":2005,"message":"Bid not found for this auction"}
+  PASS  reveal bằng giá cũ sau khi commit lại -> 400  [400] {"code":2003,"message":"Blind commitment hash mismatch"}
+  PASS  commit trong pha reveal -> 400  [400] {"code":2006,"message":"Not in commit phase"}
+  PASS  settle: 1 bid 500 -> trả reserve 100  status=SETTLED winner=bob price=100
+  PASS  settle: 500 vs 300 -> trả 300  status=SETTLED winner=bob price=300
+  PASS  settle: 500 vs 50 (<reserve) -> trả 100  status=SETTLED winner=bob price=100
+  PASS  settle: không bid -> SETTLED, không winner  status=SETTLED winner=None price=None
+  PASS  settle: bid 900 không reveal bị loại -> carol thắng giá 100  status=SETTLED winner=carol price=100
+  PASS  settle: hoà 400/400 -> người commit trước thắng giá 400  status=SETTLED winner=bob price=400
+  PASS  settle: commit lại 200->600 -> thắng, trả 300  status=SETTLED winner=bob price=300
+  PASS  response public không lộ second_bidder_id  
+
+== 4. Dutch
+  PASS  tạo Dutch hợp lệ -> 201  [201] {"code":1000,"result":{"auction_id":"f6a9224d-064b-4687-a761-104af9023304","title":"d-gttl","type":"
+  PASS  floor > start -> 400  [400] {"code":1007,"message":"Invalid floor price"}
+  PASS  step_interval = 0 -> 400  [400] {"code":1005,"message":"stepIntervalSeconds: must be greater than 0"}
+  PASS  end < start -> 400  [400] {"code":1007,"message":"End time must be after start time"}
+  PASS  floor = 0 (bán giá 0) phải bị chặn -> 400  [400] {"code":1005,"message":"floorPrice: must be greater than 0"}
+  PASS  giá giảm theo thời gian (t0=1000, sau ~4s giảm 200)  p0=1000 p1=800
+  PASS  seller tự mua -> 400  [400] {"code":2006,"message":"Seller cannot buy their own auction"}
+  PASS  mua không token -> 401  [401] {"code":1004,"message":"Unauthenticated or invalid token"}
+  PASS  mua -> 200, SOLD, final_price = giá hiện tại  [200] {"code":1000,"result":{"auction_id":"ab115785-fea9-45c7-a50f-ab8db7b15b7e","winner_id":"01a2a058-720
+  PASS  mua lại phiên đã bán -> 409  [409] {"code":2012,"message":"Dutch auction has already been purchased or modified"}
+  PASS  seller huỷ phiên đã bán -> 400/409  [400] {"code":2006,"message":"Auction canceled or settled"}
+  PASS  mua trước giờ bắt đầu -> 400  [400] {"code":2006,"message":"Dutch auction is outside its active window"}
+  PASS  seller huỷ Dutch chưa bán -> 200  [200] {"code":1000,"result":{"auction_id":"9de534b8-44ce-44b8-b3de-9f2be4062cc7","message":"Auction cancel
+  PASS  mua Dutch đã huỷ -> 400/409  [400] {"code":2006,"message":"Dutch auction is not active"}
+  PASS  /price của Vickrey -> 400  [400] {"code":2006,"message":"Auction is not a Dutch auction"}
+  FAIL  buy-dutch trên Vickrey -> 400  [429] {"code":1014,"message":"Too many requests"}
+  PASS  commit trên Dutch -> 400  [400] {"code":2007,"message":"Invalid auction type for this operation"}
+
+== 5. List & input
+  PASS  list mặc định -> 200  [200] {"code":1000,"result":{"total":5050,"items":[{"auction_id":"9de534b8-44ce-44b8-b3de-9f2be4062cc7","s
+  PASS  list type=DUTCH chỉ trả Dutch  [200] {"code":1000,"result":{"total":2507,"items":[{"auction_id":"9de534b8-44ce-44b8-b3de-9f2be4062cc7","s
+  PASS  list size=5 trả <= 5  [200] {"code":1000,"result":{"total":5050,"items":[{"auction_id":"9de534b8-44ce-44b8-b3de-9f2be4062cc7","s
+  PASS  list size=1000 -> 400  [400] {"code":1007,"message":"Size must be between 1 and 100"}
+  PASS  list page=-1 -> 400  [400] {"code":1007,"message":"Page must be zero or greater"}
+  PASS  list page rất lớn bị giới hạn -> 400  [400] {"code":1007,"message":"Page too deep, use cursor pagination"}
+  PASS  id không phải UUID -> 400  [400] {"code":1007,"message":"Invalid value for parameter 'id'"}
+  PASS  id không tồn tại -> 404  [404] {"code":2001,"message":"Auction not found"}
+  PASS  JSON hỏng -> 400 không phản chiếu input  [400] {"code":1006,"message":"Malformed JSON request body"}
+  PASS  JSON không chuẩn (không ngoặc kép) bị từ chối -> 400  [400] {"code":1006,"message":"Malformed JSON request body"}
+  PASS  Content-Type text/plain -> 415  [415] {"code":1011,"message":"Content-Type must be application/json"}
+  PASS  path không tồn tại (có token) -> 404  [404] {"code":1010,"message":"Resource not found"}
+  PASS  body 5 MB bị chặn -> 413  [413] {"code":1013,"message":"Request body too large"}
+
+== 6. Infra
+  PASS  /actuator/health public -> 200  [200] {"groups":["liveness","readiness"],"status":"UP"}
+  PASS  /actuator/env -> 401/404  [404] <html>
+<head><title>404 Not Found</title></head>
+<body>
+<center><h1>404 Not Found</h1></center>
+
+  PASS  /actuator/heapdump -> 401/404  [404] <html>
+<head><title>404 Not Found</title></head>
+<body>
+<center><h1>404 Not Found</h1></center>
+
+  PASS  health không lộ chi tiết cho user thường  [200] {"groups":["liveness","readiness"],"status":"UP"}
+  PASS  Scalar/OpenAPI tắt ở môi trường prod  [404] <html>
+<head><title>404 Not Found</title></head>
+<body>
+<center><h1>404 Not Found</h1></center>
+
+
+== 7. Race
+  PASS  30 người mua Dutch cùng lúc -> đúng 1×200, còn lại 409  {409: 29, 200: 1}
+  PASS  20 register cùng username -> đúng 1×201, còn lại 409/503 (không 500)  {409: 19, 201: 1}
+  PASS  huỷ ‖ commit: không bao giờ vừa huỷ vừa nhận bid  0/20 lần phiên CANCELLED vẫn có bid
+  PASS  1 bidder commit 10 lần cùng lúc -> mọi response cùng 1 bid_id  1 bid_id khác nhau
+
+================ TỔNG KẾT
+  1. Auth            PASS  13  FAIL   0
+  2. JWT             PASS   6  FAIL   0
+  3. Vickrey         PASS  32  FAIL   0
+  4. Dutch           PASS  16  FAIL   1
+  5. List & input    PASS  13  FAIL   0
+  6. Infra           PASS   5  FAIL   0
+  7. Race            PASS   4  FAIL   0
+  TỔNG               PASS  89  FAIL   1
+
+FAIL:
+  - [-] 4. Dutch | buy-dutch trên Vickrey -> 400 | [429] {"code":1014,"message":"Too many requests"}

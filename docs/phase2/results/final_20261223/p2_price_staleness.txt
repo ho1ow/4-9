@@ -1,0 +1,1 @@
+buy=200 SOLD visible through the gateway after: 0.07s, 0.07s, 0.07s, 0.11s, 0.06s  (median 0.07s, max 0.11s)

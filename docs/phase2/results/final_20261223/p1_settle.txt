@@ -1,0 +1,1 @@
+p1 original 1 instance: 2000 auctions settled; first after 1518ms, all after 203362ms from reveal_end; processing span 201844ms; duplicate events=n/a (no outbox in Phase 1); wrong price=0

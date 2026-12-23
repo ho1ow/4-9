@@ -1,0 +1,12 @@
+done phase2_avail_kill_app2
+done phase2_avail_kill_redis
+done phase2_avail_kill_replica
+done phase2_avail_restart_primary
+| Scenario | Runs | req/s | Failed % | Dropped | Endpoint p95 / p99 (ms) | Login 200 / 429 / 503 / other | Buy 200 / 409 / other |
+|---|---:|---:|---:|---:|---|---|---|
+| phase2_avail_kill_app2 | 1 | 197 | 0.00 | n/a | read 5 / 17; list 5 / 18; detail 7 / 17; price 3 / 6 | n/a | n/a |
+| phase2_avail_kill_redis | 1 | 196 | 0.00 | n/a | read 5 / 9; list 5 / 8; detail 6 / 11; price 5 / 7 | n/a | n/a |
+| phase2_avail_kill_replica | 1 | 197 | 0.00 | n/a | read 4 / 8; list 4 / 7; detail 4 / 504; price 4 / 6 | n/a | n/a |
+| phase2_avail_restart_primary | 1 | 197 | 0.00 | n/a | read 3 / 5; list 3 / 4; detail 3 / 6; price 3 / 5 | n/a | n/a |
+Wrote /home/chau/4-9/bench/results/summary_phase2_avail_.md
+Wrote /home/chau/4-9/bench/results/availability_phase2.md

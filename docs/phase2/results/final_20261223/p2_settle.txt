@@ -1,0 +1,1 @@
+p2 2 instances + SKIP LOCKED: 2000 auctions settled; first after 79ms, all after 4659ms from reveal_end; processing span 4580ms; duplicate events=0; wrong price=0

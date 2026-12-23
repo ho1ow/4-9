@@ -1,0 +1,2 @@
+exit=0
+tests=2 skipped=0 failures=0 errors=0

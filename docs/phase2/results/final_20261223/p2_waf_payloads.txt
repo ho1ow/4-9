@@ -1,0 +1,30 @@
+request                                 gateway    WAF  verdict
+SQLi in query                               400    403  BLOCKED (WAF)
+SQLi UNION in query                         400    403  BLOCKED (WAF)
+SQLi in JSON body                           401    403  BLOCKED (WAF)
+XSS in JSON body                            400    403  BLOCKED (WAF)
+XSS in query                                200    403  BLOCKED (WAF)
+Path traversal (raw path)                   400    400  stopped at edge nginx
+Path traversal in query                     200    403  BLOCKED (WAF)
+Command injection in body                   401    403  BLOCKED (WAF)
+Log4Shell JNDI in header                    200    403  BLOCKED (WAF)
+Shellshock in header                        200    403  BLOCKED (WAF)
+Scanner user agent                          200    403  BLOCKED (WAF)
+PHP injection in query                      200    403  BLOCKED (WAF)
+SSRF metadata URL                           200    403  BLOCKED (WAF)
+Spring4Shell class loader                   200    403  BLOCKED (WAF)
+Restricted extension                        400    403  BLOCKED (WAF)
+Method not allowed (TRACE)                  405    405  stopped at edge nginx
+
+List auctions                                      200  ok
+List with filters                                  200  ok
+Auction detail                                     200  ok
+Dutch price                                        200  ok
+Login                                              200  ok
+Register (Vietnamese name)                         201  ok
+Me                                                 200  ok
+Create Vickrey (unicode title)                     201  ok
+Buy Dutch with max_price                           200  ok
+Cancel own auction (DELETE)                        200  ok
+
+Attacks blocked by the WAF rules: 14/16; stopped before the app: 16/16; false positives on benign traffic: 0/10
