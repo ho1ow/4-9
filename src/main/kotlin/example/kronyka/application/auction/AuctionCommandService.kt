@@ -3,6 +3,7 @@ package example.kronyka.application.auction
 import example.kronyka.domain.event.AuctionCancelled
 import example.kronyka.domain.event.AuctionEvent
 import example.kronyka.domain.model.Auction
+import example.kronyka.domain.model.ConcurrentFirstCommitmentException
 import example.kronyka.domain.model.DutchAuction
 import example.kronyka.domain.model.DutchPurchaseConflictException
 import example.kronyka.domain.model.VickreyAuction
@@ -20,7 +21,9 @@ import example.kronyka.infrastructure.observability.MetricNames
 import io.micrometer.core.instrument.MeterRegistry
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.stereotype.Service
+import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -41,7 +44,9 @@ class AuctionCommandService(
     private val queue: ObjectProvider<DutchPurchaseQueue>,
     private val outbox: ObjectProvider<OutboxRepository>,
     private val meterRegistry: ObjectProvider<MeterRegistry>,
+    transactionManager: ObjectProvider<PlatformTransactionManager>? = null,
 ) {
+    private val tx: TransactionTemplate? = transactionManager?.ifAvailable?.let(::TransactionTemplate)
 
     @Transactional
     fun createVickreyAuction(
@@ -68,10 +73,21 @@ class AuctionCommandService(
         auctionService.cancelAuction(auctionId = auctionId, userId = sellerId)
             .also { append(AuctionCancelled(auctionId, Clock.System.now())) }
 
-    /** A1: FOR SHARE on the auction row; A3: returns the persisted bid (fixes V28). */
-    @Transactional
-    fun commitBid(auctionId: Uuid, bidderId: Uuid, blindHash: String, lockupDeposit: Long): VickreyBid =
-        vickreyAuctionService.commitBid(auctionId, bidderId, blindHash, lockupDeposit)
+    /**
+     * A1: FOR SHARE on the auction row; A3: returns the persisted bid (fixes V28).
+     * A first commitment overtaken by another commitment of the same bidder is rolled back and run once
+     * more in a new transaction: the row exists then, so it is locked and judged like a re-commitment.
+     */
+    fun commitBid(auctionId: Uuid, bidderId: Uuid, blindHash: String, lockupDeposit: Long): VickreyBid {
+        val attempt = { vickreyAuctionService.commitBid(auctionId, bidderId, blindHash, lockupDeposit) }
+        return try {
+            inNewTransaction(attempt)
+        } catch (ex: ConcurrentFirstCommitmentException) {
+            inNewTransaction(attempt)
+        }
+    }
+
+    private fun <T : Any> inNewTransaction(block: () -> T): T = tx?.execute { block() } ?: block()
 
     @Transactional
     fun revealBid(auctionId: Uuid, bidderId: Uuid, actualBid: Long, secretSalt: String): VickreyBid =

@@ -31,6 +31,12 @@ interface AuctionRepository {
     // ---- Phase 2 (A1, A4, A8, A9). Defaults keep in-memory fakes working; the Exposed
     // implementation overrides them with row locks / single statements.
 
+    /**
+     * Current time of the database. Deadlines are checked with it after the row locks are taken, so
+     * every instance decides with the same clock (app clocks can drift between instances).
+     */
+    fun databaseNow(): Instant = kotlin.time.Clock.System.now()
+
     /** A1: exclusive row lock (cancel). Serializes with [findByIdForShare]. */
     fun findByIdForUpdate(id: Uuid): Auction? = findById(id)
 

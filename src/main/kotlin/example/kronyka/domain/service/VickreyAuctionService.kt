@@ -113,7 +113,10 @@ class VickreyAuctionService(
         // A1 (fixes C2): shared row lock blocks a concurrent cancel but not other bidders.
         val locked = auctionRepository.findByIdForShare(auctionId) ?: throw AuctionNotFoundException()
         val auction = locked as? VickreyAuction ?: throw InvalidAuctionTypeException()
-        val currentTime = Clock.System.now()
+        // Lock this bidder's bid row (if any): a re-commit and a reveal of the same bid serialize.
+        val existing = bidRepository.findByAuctionIdAndBidderIdForUpdate(auctionId, bidderId)
+        // Deadline judged with the database clock, after the locks (a lock wait can cross the deadline).
+        val currentTime = auctionRepository.databaseNow()
         auction.ensureCommitPhase(currentTime)
 
         // B3 (fixes V2): the seller must not bid on their own auction (shill bidding).
@@ -121,7 +124,7 @@ class VickreyAuctionService(
 
         if (lockupDeposit < auction.reservePrice) throw InvalidDepositException()
 
-        val bid = bidRepository.findByAuctionIdAndBidderId(auctionId, bidderId)
+        val bid = existing
             // V15: a re-commit moves the bid to the back of the tie-break queue.
             ?.copy(blindHash = blindHash, lockupDeposit = lockupDeposit, createdAt = currentTime)
             ?: VickreyBid(
@@ -133,7 +136,11 @@ class VickreyAuctionService(
                 createdAt = currentTime
             )
         // A3 (fixes V28): return the row as persisted, not the in-memory candidate.
-        return bidRepository.upsertReturning(bid)
+        val stored = bidRepository.upsertReturning(bid)
+        // A first commitment has no row to lock: if another commitment created the row in between,
+        // the stored row is not ours. Roll back (the caller retries once as a re-commitment).
+        if (stored.id != bid.id || stored.blindHash != blindHash) throw ConcurrentFirstCommitmentException()
+        return stored
     }
 
     fun revealBid(auctionId: Uuid,
@@ -141,12 +148,14 @@ class VickreyAuctionService(
                   actualBid: Long,
                   secretSalt: String
     ): VickreyBid {
-        val auction = getVickreyAuction(auctionId)
-        val currentTime = Clock.System.now()
+        // Shared lock on the auction: settlement (FOR UPDATE) waits for an in-flight reveal, or the reveal
+        // waits for settlement and then sees the auction closed. Never a successful reveal that is ignored.
+        val locked = auctionRepository.findByIdForShare(auctionId) ?: throw AuctionNotFoundException()
+        val auction = locked as? VickreyAuction ?: throw InvalidAuctionTypeException()
+        val lockedBid = bidRepository.findByAuctionIdAndBidderIdForUpdate(auctionId, bidderId)
+        val currentTime = auctionRepository.databaseNow()
         auction.ensureRevealPhase(currentTime)
-
-        val bid = bidRepository.findByAuctionIdAndBidderId(auctionId, bidderId)
-            ?: throw BidNotFoundException()
+        val bid = lockedBid ?: throw BidNotFoundException()
 
         // V23: explicit reason instead of a misleading "hash mismatch".
         if (actualBid > bid.lockupDeposit) throw RevealMismatchException("Actual bid exceeds the lockup deposit")

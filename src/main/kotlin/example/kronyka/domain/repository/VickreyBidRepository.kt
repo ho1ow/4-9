@@ -5,6 +5,10 @@ import kotlin.uuid.Uuid
 
 interface VickreyBidRepository {
     fun findByAuctionIdAndBidderId(auctionId: Uuid, bidderId: Uuid): VickreyBid?
+
+    /** Same as [findByAuctionIdAndBidderId] with a row lock (FOR UPDATE), so commit and reveal serialize. */
+    fun findByAuctionIdAndBidderIdForUpdate(auctionId: Uuid, bidderId: Uuid): VickreyBid? =
+        findByAuctionIdAndBidderId(auctionId, bidderId)
     fun upsert(bid: VickreyBid)
     fun findAllRevealedBidsByAuctionId(auctionId: Uuid): List<VickreyBid>
     fun countCommitmentsByAuctionId(auctionId: Uuid): Long

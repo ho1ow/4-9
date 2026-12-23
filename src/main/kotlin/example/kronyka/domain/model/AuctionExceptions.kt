@@ -28,3 +28,9 @@ class DutchPurchaseConflictException(
 
 /** A9: current price is above the buyer's max_price (price changed since they looked). */
 class DutchPriceChangedException(message: String) : AuctionException(message)
+
+/**
+ * Internal: another first commitment of the same bidder created the bid row after this one read it.
+ * The transaction is rolled back and the commitment retried once as a re-commitment.
+ */
+class ConcurrentFirstCommitmentException : AuctionException("Concurrent commitment, retry")

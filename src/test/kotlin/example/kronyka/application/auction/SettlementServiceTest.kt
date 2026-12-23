@@ -53,6 +53,10 @@ class SettlementServiceTest {
     private val meterRegistryProvider = mockk<ObjectProvider<MeterRegistry>> {
         every { ifAvailable } returns null
     }
+    init {
+        every { auctionRepository.databaseNow() } returns now
+    }
+
     private val settlementService = SettlementService(
         auctionRepository = auctionRepository,
         vickreyAuctionService = vickreyAuctionService,
@@ -62,7 +66,7 @@ class SettlementServiceTest {
 
     @Test
     fun `settleOne appends an outbox event after successful settlement`() {
-        every { auctionRepository.findById(auctionId) } returns auction
+        every { auctionRepository.findByIdForUpdate(auctionId) } returns auction
         every { vickreyAuctionService.settle(auction, any()) } returns result
 
         settlementService.settleOne(auctionId) shouldBe Unit
@@ -79,7 +83,7 @@ class SettlementServiceTest {
 
     @Test
     fun `settleOne does not append an event when settlement fails`() {
-        every { auctionRepository.findById(auctionId) } returns auction
+        every { auctionRepository.findByIdForUpdate(auctionId) } returns auction
         every { vickreyAuctionService.settle(auction, any()) } throws
             IllegalStateException("settlement failed")
 
@@ -95,7 +99,7 @@ class SettlementServiceTest {
         every { auctionRepository.claimExpiredVickreyForSettlement(now, 10) } returns listOf(auction)
         every { vickreyAuctionService.settle(auction, now) } returns result
 
-        settlementService.settleClaimedBatch(limit = 10, now = now) shouldBe 1
+        settlementService.settleClaimedBatch(limit = 10, at = now) shouldBe 1
 
         verify(exactly = 1) {
             outboxRepository.append(match<AuctionSettled> {
@@ -111,7 +115,7 @@ class SettlementServiceTest {
         every { auctionRepository.claimExpiredVickreyForSettlement(now, 10) } returns listOf(auction)
         every { vickreyAuctionService.settle(auction, now) } returns null
 
-        settlementService.settleClaimedBatch(limit = 10, now = now) shouldBe 0
+        settlementService.settleClaimedBatch(limit = 10, at = now) shouldBe 0
 
         verify(exactly = 0) { outboxRepository.append(any()) }
     }

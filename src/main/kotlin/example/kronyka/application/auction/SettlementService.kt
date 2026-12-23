@@ -32,7 +32,10 @@ class SettlementService(
 
     /** Layer 2: one transaction per batch; rows stay locked until commit. */
     @Transactional
-    fun settleClaimedBatch(limit: Int, now: Instant = Clock.System.now()): Int {
+    // `now` defaults to null, not to auctionRepository.databaseNow(): Kotlin evaluates default arguments
+    // in a static stub on the receiver, which is the Spring proxy here, whose fields are null.
+    fun settleClaimedBatch(limit: Int, at: Instant? = null): Int {
+        val now = at ?: auctionRepository.databaseNow()
         val claimed = auctionRepository.claimExpiredVickreyForSettlement(now, limit)
         var settled = 0
         for (auction in claimed) {
@@ -52,8 +55,9 @@ class SettlementService(
     /** Layer 1 only (toggle off): one transaction per auction, final write is conditional. */
     @Transactional
     fun settleOne(auctionId: kotlin.uuid.Uuid): Unit? {
-        val auction = auctionRepository.findById(auctionId) as? example.kronyka.domain.model.VickreyAuction ?: return null
-        val result = vickreyAuctionService.settle(auction) ?: return null
+        // FOR UPDATE: waits for in-flight reveals (they hold FOR SHARE) before reading the revealed bids.
+        val auction = auctionRepository.findByIdForUpdate(auctionId) as? example.kronyka.domain.model.VickreyAuction ?: return null
+        val result = vickreyAuctionService.settle(auction, auctionRepository.databaseNow()) ?: return null
         outbox.ifAvailable?.append(AuctionSettled(auction.id, result.winnerId, result.finalPrice, Clock.System.now()))
         meterRegistry.ifAvailable?.counter(MetricNames.SETTLE_TOTAL)?.increment()
         logger.info("Settled Vickrey auction {}: winner={}, finalPrice={}", auction.id, result.winnerId, result.finalPrice)

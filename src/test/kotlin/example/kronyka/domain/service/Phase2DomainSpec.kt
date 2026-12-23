@@ -132,4 +132,18 @@ class Phase2DomainSpec : FunSpec({
         quote.status shouldBe AuctionStatus.ACTIVE
         quote.nextChangeAt.shouldNotBeNull()
     }
+
+    test("Race 3: deadlines are judged with the database clock, not the application clock") {
+        val now = Clock.System.now()
+        val auction = openVickrey(Uuid.random())            // commit phase ends at now + 1 h
+        val dbAfterDeadline = object : example.kronyka.domain.repository.AuctionRepository by auctions {
+            override fun databaseNow() = auction.commitEndTime + 1.seconds
+        }
+        val skewed = VickreyAuctionService(dbAfterDeadline, bids)
+        // App clock says "commit phase", the database says the deadline has passed: rejected.
+        shouldThrow<example.kronyka.domain.model.InvalidAuctionStateException> {
+            skewed.commitBid(auction.id, Uuid.random(), "c".repeat(64), 500)
+        }
+        now shouldBe now
+    }
 })

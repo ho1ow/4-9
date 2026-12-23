@@ -92,6 +92,7 @@ class GlobalExceptionHandler {
         val errorCode = when (ex) {
             is DutchPurchaseConflictException -> ErrorCode.DUTCH_PURCHASE_CONFLICT
             is DutchPriceChangedException -> ErrorCode.DUTCH_PURCHASE_CONFLICT
+            is ConcurrentFirstCommitmentException -> ErrorCode.INVALID_AUCTION_STATE
             is AuctionCancellationException -> ErrorCode.AUCTION_CANCELLATION_FAILED
             is AuctionNotFoundException -> ErrorCode.AUCTION_NOT_FOUND
             is BidNotFoundException -> ErrorCode.BID_NOT_FOUND

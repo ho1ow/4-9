@@ -249,6 +249,17 @@ class ExposedAuctionRepository : AuctionRepository {
 
     private fun isPostgres(): Boolean = TransactionManager.current().db.dialect is PostgreSQLDialect
 
+    /** clock_timestamp(): real time at the call (now() would be the transaction start). */
+    @Transactional
+    override fun databaseNow(): Instant {
+        if (!isPostgres()) return Clock.System.now()
+        val ts = TransactionManager.current().exec("select clock_timestamp()") { rs ->
+            if (rs.next()) rs.getTimestamp(1) else null
+        } ?: return Clock.System.now()
+        val instant = ts.toInstant()
+        return Instant.fromEpochSeconds(instant.epochSecond, instant.nano)
+    }
+
     /** A1: exclusive row lock for cancel. */
     @Transactional
     override fun findByIdForUpdate(id: Uuid): Auction? =

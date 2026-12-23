@@ -54,6 +54,7 @@ class CachingAuctionRepository(
     // ---- never cached: locks and conditional updates go straight to the database
     override fun findByIdForUpdate(id: Uuid): Auction? = delegate.findByIdForUpdate(id).also { evictAll(id) }
     override fun findByIdForShare(id: Uuid): Auction? = delegate.findByIdForShare(id)
+    override fun databaseNow(): Instant = delegate.databaseNow()
 
     override fun claimExpiredVickreyForSettlement(beforeTime: Instant, limit: Int): List<VickreyAuction> =
         delegate.claimExpiredVickreyForSettlement(beforeTime, limit)

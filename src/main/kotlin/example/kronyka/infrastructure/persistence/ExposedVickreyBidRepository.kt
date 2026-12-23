@@ -44,6 +44,15 @@ class ExposedVickreyBidRepository : VickreyBidRepository {
     }
 
     @Transactional
+    override fun findByAuctionIdAndBidderIdForUpdate(auctionId: Uuid, bidderId: Uuid): VickreyBid? =
+        VickreyBidTable.selectAll().where {
+            (VickreyBidTable.auctionId eq auctionId) and (VickreyBidTable.bidderId eq bidderId)
+        }
+            .forUpdate()
+            .singleOrNull()
+            ?.toDomain()
+
+    @Transactional
     override fun upsert(bid: VickreyBid) {
         VickreyBidTable.upsert(
             keys = arrayOf(
@@ -53,7 +62,10 @@ class ExposedVickreyBidRepository : VickreyBidRepository {
             // V15: created_at is refreshed on re-commit (tie-break = latest commit time).
             onUpdateExclude = listOf(
                 VickreyBidTable.id
-            )
+            ),
+            // A revealed bid is final: a late commitment must never overwrite it.
+            // (PostgreSQL ON CONFLICT ... WHERE; H2's MERGE upsert has no WHERE, tests run without it.)
+            where = if (isPostgres()) ({ VickreyBidTable.isRevealed eq false }) else null
         ) {
             it[id] = bid.id
             it[auctionId] = bid.auctionId
@@ -85,4 +97,8 @@ class ExposedVickreyBidRepository : VickreyBidRepository {
             VickreyBidTable.auctionId eq auctionId
         }.count()
     }
+
+    private fun isPostgres(): Boolean =
+        org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager.current().db.dialect is
+            org.jetbrains.exposed.v1.core.vendors.PostgreSQLDialect
 }
