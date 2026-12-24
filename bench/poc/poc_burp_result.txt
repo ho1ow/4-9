@@ -1,0 +1,50 @@
+[V1   base] token signed with the default secret -> /me          -> 200 {"code":1000,"result":{"user_id":"01a2a685-8d6f-74c0-96a1-36f01f1e07c3","username":"bobqbajrcex","full_name":"bobqbajrcex","created_at":"2026-12-24T05
+[V0   base] malformed base64 header                              -> 401 {"code":1004,"message":"Unauthenticated or invalid token"}
+[V6   base] create auction with token of missing user            -> 500 {"code":9999,"message":"org.postgresql.util.PSQLException: ERROR: insert or update on table \"auction\" violates foreign key constraint \"fk_auction_s
+[V2   base] seller commits on own Vickrey                        -> 201 {"code":1000,"result":{"bid_id":"01a2a685-8eff-74d6-b3b0-13a65fe730de","auction_id":"01a2a685-8ec7-7320-8b77-d857e6f0f0d0","locked_deposit":150,"is_re
+[V5   base] login time unknown user vs wrong password          -> 39 ms vs 127 ms
+[V8   base] login with 2 MB body                                 -> 401 {"code":1002,"message":"Invalid username or password"}
+[V13  base] list page=99999999                                   -> 200 {"code":1000,"result":{"total":38,"items":[]}}
+[V18  base] register ALICE when alice exists                     -> 201 {"code":1000,"result":{"user_id":"01a2a685-96cb-7077-8204-26b659dcb80a","username":"ALICEGWWHQRRB","full_name":"x"}}
+[V19  base] login with non-standard JSON (unquoted)              -> 200 {"code":1000,"result":{"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyYTY4NS04YzExLTcxOGQtOTM0OS01OTZhYmNjYWRmZjgiLCJ1c2VybmFtZS
+[V20  base] malformed JSON echoes input?                         -> 400 {"code":1006,"message":"Unexpected JSON token at offset 30: Expected quotation mark '\"', but had 'EOF' instead at path: $.username\nJSON input: {\"us
+[V21  base] Content-Type text/plain                              -> 500 {"code":9999,"message":"Content-Type 'text/plain;charset=UTF-8' is not supported"}
+[V26  base] unknown path with token                              -> 500 {"code":9999,"message":"No static resource api/does-not-exist for request '/api/does-not-exist'."}
+[V25  base] /actuator/health as normal user                      -> 200 {"components":{"db":{"details":{"database":"PostgreSQL","validationQuery":"isValid()"},"status":"UP"},"diskSpace":{"details":{"total":1081101176832,"f
+[V16  base] /v3/api-docs public                                  -> 200 {"openapi":"3.1.0","info":{"title":"Kronyka Auction API","de
+[V27  base] Dutch with floor_price = 0                           -> 201 {"code":1000,"result":{"auction_id":"7b720b77-c6ea-473a-a3fc-d8a0dd3f5ac7","title":"d","type":"DUTCH","seller_id":"01a2a685-8c11-718d-9349-596abccadff
+[V29  base] login with an invalid token attached                 -> 401 {"code":1004,"message":"Unauthenticated or invalid token"}
+[C4   base] 20 concurrent registrations, same name             -> {500: 19, 201: 1}
+[V28  base] 1 bidder commits 10x concurrently                  -> 2 distinct bid_id
+[C2   base] cancel || 5 commits (10 trials)                     -> 0/10 cancelled auctions kept bids
+[DUT  base] 20 concurrent buyers                               -> {409: 19, 200: 1}
+[PRC  base] /price headers                                    -> Cache-Control=no-cache, no-store, max-age=0, must-revalidate ETag=None
+[V1   p2  ] token signed with the default secret -> /me          -> 401 {"code":1004,"message":"Unauthenticated or invalid token"}
+[V0   p2  ] malformed base64 header                              -> 401 {"code":1004,"message":"Unauthenticated or invalid token"}
+[V6   p2  ] create auction with token of missing user            -> 401 {"code":1004,"message":"Unauthenticated or invalid token"}
+[V2   p2  ] seller commits on own Vickrey                        -> 403 {"code":2009,"message":"You are not authorized to perform this action on the auction"}
+[V5   p2  ] login time unknown user vs wrong password          -> 91 ms vs 85 ms
+[V8   p2  ] login with 2 MB body                                 -> 413 {"code":1013,"message":"Request body too large"}
+[V13  p2  ] list page=99999999                                   -> 400 {"code":1007,"message":"Page too deep, use cursor pagination"}
+[V18  p2  ] register ALICE when alice exists                     -> 409 {"code":1001,"message":"Username 'alicemuiqgpkt' is already taken"}
+[V19  p2  ] login with non-standard JSON (unquoted)              -> 400 {"code":1006,"message":"Malformed JSON request body"}
+[V20  p2  ] malformed JSON echoes input?                         -> 400 {"code":1006,"message":"Malformed JSON request body"}
+[V21  p2  ] Content-Type text/plain                              -> 415 {"code":1011,"message":"Content-Type must be application/json"}
+[V26  p2  ] unknown path with token                              -> 404 {"code":1010,"message":"Resource not found"}
+[V25  p2  ] /actuator/health as normal user                      -> 200 {"groups":["liveness","readiness"],"status":"UP"}
+[V16  p2  ] /v3/api-docs public                                  -> 404 {"code":1010,"message":"Resource not found"}
+[V27  p2  ] Dutch with floor_price = 0                           -> 400 {"code":1005,"message":"floorPrice: must be greater than 0"}
+[V29  p2  ] login with an invalid token attached                 -> 200 {"code":1000,"result":{"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyYTY4NS1iODMyLTcyOTgtYmI3NC05YWU5YTA3Y2U2MGIiLCJ1c2VybmFtZS
+[C4   p2  ] 20 concurrent registrations, same name             -> {409: 8, 200: 11, 201: 1}
+[V28  p2  ] 1 bidder commits 10x concurrently                  -> 1 distinct bid_id
+[C2   p2  ] cancel || 5 commits (10 trials)                     -> 0/10 cancelled auctions kept bids
+[DUT  p2  ] 20 concurrent buyers                               -> {200: 7, 409: 13}
+[PRC  p2  ] /price headers                                    -> Cache-Control=no-cache ETag="0205d1dbee3c669f2037930eaaeb72229"
+[RATE p2  ] 5x buy-dutch through gateway (limit 2 r/s)           -> 429 {"code":1014,"message":"Too many requests"}
+[413  p2  ] 20 KB body through gateway                           -> 413 {"code":1013,"message":"Request body too large"}
+[WAF  p2  ] SQLI through WAF                                     -> 403 <html> <head><title>403 Forbidden</title></head> <body> <center><h1>403 Forbi
+[WAF  p2  ] XSS through WAF                                      -> 403 <html> <head><title>403 Forbidden</title></head> <body> <center><h1>403 Forbi
+[WAF  p2  ] JNDI through WAF                                     -> 403 <html> <head><title>403 Forbidden</title></head> <body> <center><h1>403 Forbi
+[WAF  p2  ] TRAV through WAF                                     -> 403 <html> <head><title>403 Forbidden</title></head> <body> <center><h1>403 Forbi
+[WAF  p2  ] SCAN through WAF                                     -> 403 <html> <head><title>403 Forbidden</title></head> <body> <center><h1>403 Forbi
+[WAF  p2  ] benign list through WAF                              -> 200 {"code":1000,"result":{"total":49,"items":[{"auction_id":"fb
